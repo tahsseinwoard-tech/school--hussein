@@ -1,0 +1,2936 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة وعرض نتائج التلاميذ</title>
+  <!-- مكتبة تصدير ملفات Excel (XLSX) مع دعم العربية والاتجاه من اليمين لليسار -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --primary: #1a5276;
+      --primary-light: #2980b9;
+      --accent: #1e8449;
+      --danger: #c0392b;
+      --warning: #d68910;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce1e7;
+      --text: #222222;
+      --muted: #5f6c7b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header.topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 0; font-size: 13px; opacity: 0.9; }
+    .cloud-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 3px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .nav-tabs button {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-tabs button.active {
+      background: #fff;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .nav-tabs button.logout-btn {
+      background: rgba(192, 57, 43, 0.9);
+      border-color: rgba(255,255,255,0.35);
+    }
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 14px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 17px;
+      color: var(--primary);
+      border-bottom: 2px solid #eaf2f8;
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #333;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-light);
+    }
+    .btn {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-excel { background: #1d6f42; color: #fff; }
+    .btn-pdf { background: #b03a2e; color: #fff; }
+    .btn-whatsapp { background: #25D366; color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .icon-svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .teacher-export-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid #dce1e7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 10px 0;
+    }
+    .teacher-export-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #1e8449;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      z-index: 9999;
+      display: none;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #dce1e7;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    th {
+      background: #eaf2f8;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    .score-input {
+      width: 58px;
+      padding: 5px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .teacher-week-input {
+      width: 64px;
+      padding: 5px;
+      text-align: center;
+      font-weight: bold;
+      margin: auto;
+    }
+    .readonly-cell {
+      background: #f8fafc;
+      font-weight: bold;
+      color: #1a5276;
+    }
+    .grade-dark-red {
+      color: #8b0000 !important;
+      font-weight: bold !important;
+    }
+    .grade-normal-black {
+      color: #000000 !important;
+    }
+    .total-summary-row td {
+      background: #eef5fb;
+      font-weight: bold;
+      color: #1a5276;
+      border-top: 2px solid var(--primary);
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+      display: inline-block;
+    }
+    .badge-pass { background: #d4efdf; color: #1e8449; }
+    .badge-supp { background: #fcf3cf; color: #b7950b; }
+    .badge-fail { background: #fadbd8; color: #c0392b; }
+
+    /* شاشة تسجيل الدخول */
+    .auth-wrapper {
+      max-width: 470px;
+      margin: 36px auto;
+    }
+    .auth-hint {
+      background: #f0f6fb;
+      border: 1px solid #c6def2;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--primary);
+      margin-top: 12px;
+    }
+    .teacher-entry-box {
+      border-top: 1px dashed #cbd5e1;
+      margin-top: 16px;
+      padding-top: 14px;
+    }
+
+    /* مربعات اختيار متعددة في كادر المدرسة */
+    .multi-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .multi-check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: normal;
+      margin: 0;
+      cursor: pointer;
+    }
+    .multi-check-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    .pill-tag {
+      display: inline-block;
+      background: #eaf2f8;
+      color: var(--primary);
+      border: 1px solid #c6def2;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      margin: 2px;
+      font-weight: bold;
+    }
+
+    /* تبويبات صفحات الأشهر للمعلم */
+    .month-pages-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .month-page-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .month-page-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* إدارة مواد البطاقة */
+    .subject-manage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #dce1e7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .subject-manage-bar input {
+      max-width: 260px;
+      padding: 7px 10px;
+    }
+    .del-sub-btn {
+      background: #fadbd8;
+      color: #c0392b;
+      border: 1px solid #f5b7b1;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-right: 6px;
+      font-family: inherit;
+    }
+    .del-sub-btn:hover {
+      background: #c0392b;
+      color: #fff;
+    }
+
+    /* بطاقة ولي الأمر */
+    .result-sheet {
+      max-width: 820px;
+      margin: 15px auto;
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .sheet-header img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+    }
+    .student-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      background: #f0f6fb;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .admin-notes-box {
+      margin-top: 16px;
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #f9fbfd;
+      min-height: 76px;
+    }
+    .admin-notes-title {
+      font-weight: bold;
+      color: var(--primary);
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .admin-notes-area {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 13px;
+      color: #222;
+      padding: 2px 0;
+    }
+    .admin-notes-area:focus {
+      outline: none;
+    }
+    .admin-notes-print-text {
+      display: none;
+      font-size: 13px;
+      color: #222;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .signatures {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px dashed #bbb;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .qr-box {
+      text-align: center;
+      margin-top: 14px;
+    }
+    .hidden { display: none !important; }
+
+    /* إخفاء أي شارة أو تذييل خارجي لـ Netlify عند الطباعة أو التصدير */
+    [class*="netlify"],
+    [id*="netlify"],
+    a[href*="netlify.com"],
+    a[href*="netlify.app"] {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+      header.topbar,
+      .no-print,
+      [class*="netlify"],
+      [id*="netlify"],
+      a[href*="netlify.com"],
+      a[href*="netlify.app"] {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body {
+        background: #fff !important;
+      }
+      .admin-notes-area {
+        display: none !important;
+      }
+      .admin-notes-print-text {
+        display: block !important;
+      }
+      .result-sheet {
+        border: 1px solid #000 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      body.printing-teacher-sheet .container {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.printing-teacher-sheet #teacherWorkspace .card {
+        border: 1px solid #000 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+      body.printing-teacher-sheet .teacher-week-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 2px !important;
+        width: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<header class="topbar no-print" id="mainHeader">
+  <div class="brand">
+    <img id="headerLogo" src="" alt="شعار المدرسة" class="hidden" />
+    <div>
+      <h1 id="headerSchoolName">مدرسة الحدباء الابتدائية المختلطة</h1>
+      <p id="headerYear">العام الدراسي: 2026 - 2027</p>
+      <span id="cloudStatusBadge" class="cloud-pill">☁️ وضع محلي (أضف إعدادات Firebase للمزامنة السحابية)</span>
+    </div>
+  </div>
+  <div class="nav-tabs" id="adminNav">
+    <button class="active" onclick="switchTab('settingsTab', this)">⚙️ 1. الإدارة والصفوف</button>
+    <button onclick="switchTab('staffTab', this)">👥 2. كادر المدرسة</button>
+    <button onclick="switchTab('studentsTab', this)">📝 3. التلاميذ والدرجات</button>
+    <button onclick="switchTab('parentTab', this)">🪪 4. معاينة بطاقة ولي الأمر</button>
+    <button type="button" onclick="openAdminTeacherPreview()">👨‍🏫 واجهة المعلمين</button>
+    <button class="logout-btn" onclick="logoutAdmin()">🔒 خروج</button>
+  </div>
+  <div class="nav-tabs hidden" id="teacherNav">
+    <span id="teacherBadgeText" style="font-size:13px; background:rgba(255,255,255,0.18); padding:6px 12px; border-radius:8px;">👨‍🏫 واجهة المعلم</span>
+    <button type="button" id="returnToAdminBtn" class="hidden" onclick="returnFromAdminTeacherPreview()">🔙 العودة للإدارة</button>
+    <button class="logout-btn" onclick="logoutTeacher()">🔒 تسجيل الخروج</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- شاشة الدخول بالإيميل والرمز + دخول المعلم برمزه السري الخاص -->
+  <div id="authScreen" class="card auth-wrapper no-print">
+    <h2>🔐 تسجيل الدخول إلى النظام</h2>
+    <p style="font-size:13px; color:var(--muted); margin-top:0;">
+      يرجى إدخال البريد الإلكتروني والرمز السري للإدارة، أو الدخول برمز المعلم السري.
+    </p>
+    <div style="display:grid; gap:12px;">
+      <div>
+        <label>📧 البريد الإلكتروني للإدارة</label>
+        <input type="email" id="loginEmailInput" placeholder="أدخل البريد الإلكتروني للإدارة" autocomplete="username" />
+      </div>
+      <div>
+        <label>🔑 الرمز السري للإدارة</label>
+        <input type="password" id="loginPinInput" placeholder="أدخل الرمز السري" autocomplete="current-password" />
+      </div>
+    </div>
+    <div class="actions-row">
+      <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="loginAdmin()">🔓 دخول الإدارة</button>
+    </div>
+    <div class="auth-hint hidden">
+      <div><strong>بيانات الإدارة الافتراضية:</strong></div>
+      <div>الإيميل: <code id="hintEmail"></code></div>
+      <div>الرمز: <code id="hintPin"></code></div>
+    </div>
+
+    <div class="teacher-entry-box">
+      <h2 style="margin-bottom:8px;">👨‍🏫 دخول المعلمين (برمز المعلم السري)</h2>
+      <div>
+        <label>🔑 الرمز السري الخاص بالمعلم</label>
+        <input type="password" id="teacherLoginPinInput" placeholder="أدخل رمزك السري الخاص" />
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-success" style="width:100%; justify-content:center;" onclick="loginTeacherByPin()">👨‍🏫 دخول واجهة المعلمين</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- واجهة المعلمين المعزولة (تظهر للمعلم حسب مواده وصفوفه أو للإدارة للمعاينة والرصد) -->
+  <div id="teacherWorkspace" class="hidden">
+    <div class="card">
+      <h2 id="teacherPanelTitle">👨‍🏫 واجهة المعلم — إدخال الدرجات</h2>
+      <p id="teacherScopeNotice" class="no-print" style="font-size:13px; color:var(--muted); margin-top:0;"></p>
+
+      <div class="grid no-print">
+        <div>
+          <label>🏫 الصف والشعبة المخصصة لك</label>
+          <select id="teacherClassSelect" onchange="populateTeacherSubjectsForCurrentStaff()"></select>
+        </div>
+        <div>
+          <label>📚 المادة الدراسية المخصصة لك</label>
+          <select id="teacherSubjectSelect" onchange="renderTeacherGradeView()"></select>
+        </div>
+      </div>
+
+      <!-- شريط صفحات الأشهر للصف الخامس والسادس -->
+      <div class="month-pages-bar no-print hidden" id="teacherMonthPagesBar">
+        <button type="button" class="month-page-btn active" data-month="oct" onclick="selectTeacherMonth('oct', this)">📅 صفحة شهر تشرين الأول</button>
+        <button type="button" class="month-page-btn" data-month="nov" onclick="selectTeacherMonth('nov', this)">📅 صفحة شهر تشرين الثاني</button>
+        <button type="button" class="month-page-btn" data-month="dec" onclick="selectTeacherMonth('dec', this)">📅 صفحة شهر كانون الأول</button>
+        <button type="button" class="month-page-btn" data-month="mar" onclick="selectTeacherMonth('mar', this)">📅 صفحة شهر آذار</button>
+        <button type="button" class="month-page-btn" data-month="apr" onclick="selectTeacherMonth('apr', this)">📅 صفحة شهر نيسان</button>
+      </div>
+
+      <!-- شريط تصدير الدرجات (Excel و PDF) للإدارة والطباعة -->
+      <div class="teacher-export-toolbar no-print">
+        <span style="font-size:13px; font-weight:bold; color:var(--primary);">📤 تصدير كشف الدرجات للإدارة:</span>
+        <div class="teacher-export-group">
+          <button type="button" class="btn btn-excel btn-sm" onclick="exportTeacherGradesExcel()" title="تصدير الدرجات بصيغة Excel">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M8 13l4 4"></path>
+              <path d="M12 13l-4 4"></path>
+              <line x1="15" y1="13" x2="17" y2="13"></line>
+              <line x1="15" y1="17" x2="17" y2="17"></line>
+            </svg>
+            <span>تصدير Excel</span>
+          </button>
+          <button type="button" class="btn btn-pdf btn-sm" onclick="exportTeacherGradesPdf()" title="تصدير أو طباعة الدرجات بصيغة PDF">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M9 15h6"></path>
+              <path d="M9 18h4"></path>
+            </svg>
+            <span>تصدير PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="teacherSubViewTitle" style="font-weight:bold; color:var(--primary); margin:10px 0 6px;"></div>
+      <div class="table-wrap" id="teacherGradesTableWrap"></div>
+
+      <div class="actions-row no-print">
+        <button class="btn btn-success" onclick="saveCurrentTeacherGrades()">💾 حفظ وترحيل الدرجات إلى بطاقة التلميذ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- المحتوى المحمي للإدارة -->
+  <div id="protectedWorkspace" class="hidden">
+
+    <!-- التبويب 1: إعدادات الإدارة والصفوف والشعب والنسخ الاحتياطي -->
+    <div id="settingsTab">
+      <div class="card">
+        <h2>🏫 معلومات إدارة المدرسة</h2>
+        <div class="grid">
+          <div>
+            <label>اسم المدرسة</label>
+            <input type="text" id="schoolNameInput" placeholder="أدخل اسم المدرسة" />
+          </div>
+          <div>
+            <label>العام الدراسي</label>
+            <input type="text" id="academicYearInput" placeholder="2026 - 2027" />
+          </div>
+          <div>
+            <label>اسم مدير المدرسة</label>
+            <input type="text" id="principalNameInput" placeholder="اسم المدير" />
+          </div>
+          <div>
+            <label>🖼️ شعار المدرسة (صورة)</label>
+            <input type="file" id="schoolLogoInput" accept="image/*" onchange="handleLogoUpload(event)" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button class="btn btn-primary" onclick="saveSchoolSettings()">💾 حفظ معلومات الإدارة</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔐 بيانات الدخول والحماية للإدارة</h2>
+        <div class="grid">
+          <div>
+            <label>البريد الإلكتروني للدخول</label>
+            <input type="email" id="authEmailInput" placeholder="admin@alhadbaa.edu.iq" />
+          </div>
+          <div>
+            <label>الرمز السري للدخول</label>
+            <input type="text" id="authPinInput" placeholder="الرمز السري" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button class="btn btn-success" onclick="saveAuthCredentials()">🔐 حفظ بيانات الدخول</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🏫 إدارة الصفوف والشعب ومرشدي الصفوف</h2>
+        <div class="grid">
+          <div>
+            <label>المرحلة / الصف الأساسي</label>
+            <select id="gradeLevelSelect">
+              <option value="1">الأول الابتدائي (درجة من 10)</option>
+              <option value="2">الثاني الابتدائي (درجة من 10)</option>
+              <option value="3">الثالث الابتدائي (درجة من 10)</option>
+              <option value="4">الرابع الابتدائي (درجة من 10)</option>
+              <option value="5">الخامس الابتدائي (درجة من 100 + سعي)</option>
+              <option value="6">السادس الابتدائي (درجة من 100 + سعي)</option>
+            </select>
+          </div>
+          <div>
+            <label>اسم الصف والشعبة (مثال: الأول أ، الأول ب، السادس أ)</label>
+            <input type="text" id="classNameInput" placeholder="مثال: الأول أ" />
+          </div>
+          <div>
+            <label>اسم مرشد الصف</label>
+            <input type="text" id="advisorNameInput" placeholder="اسم المعلم مرشد الصف" />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button class="btn btn-success" onclick="addClassSection()">➕ إضافة صف وشعبة</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اسم الصف والشعبة</th>
+                <th>المرحلة</th>
+                <th>نظام الدرجات</th>
+                <th>مرشد الصف</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="classesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💾 النسخ الاحتياطي واستعادة البيانات (JSON)</h2>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">
+          يتم حفظ التعديلات تلقائياً في السحابة، ويمكنك أيضاً تصدير أو استيراد نسخة احتياطية JSON عند الحاجة.
+        </p>
+        <div class="actions-row">
+          <button class="btn btn-primary" onclick="exportBackup()">⬇️ تصدير نسخة احتياطية (JSON)</button>
+          <label class="btn btn-outline" style="margin:0; cursor:pointer;">
+            ⬆️ استيراد نسخة احتياطية
+            <input type="file" accept=".json" onchange="importBackup(event)" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- التبويب 2: كادر المدرسة -->
+    <div id="staffTab" class="hidden">
+      <div class="card">
+        <h2 id="staffFormTitle">👨‍🏫 كادر المدرسة — إضافة معلم وتحديد مواده وصفوفه</h2>
+        <div class="grid">
+          <div>
+            <label>اسم المعلم</label>
+            <input type="text" id="staffNameInput" placeholder="الاسم الكامل للمعلم" />
+          </div>
+          <div>
+            <label>الرمز السري الخاص بالمعلم (للدخول إلى واجهته فقط)</label>
+            <input type="text" id="staffPinInput" placeholder="مثال: 2026" />
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top:12px;">
+          <div>
+            <label>المواد التي يدرّسها المعلم (يمكن اختيار أكثر من مادة)</label>
+            <div class="multi-check-grid" id="staffSubjectsCheckboxes"></div>
+          </div>
+          <div>
+            <label>الصفوف والشعب التي يدرّسها (يمكن اختيار أكثر من صف)</label>
+            <div class="multi-check-grid" id="staffClassesCheckboxes"></div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button class="btn btn-success" id="saveStaffBtn" onclick="saveStaffMember()">➕ حفظ المعلم في الكادر</button>
+          <button class="btn btn-outline hidden" id="cancelEditStaffBtn" onclick="resetStaffForm()">✖ إلغاء التعديل</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 قائمة كادر المدرسة والصلاحيات المسندة</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اسم المعلم</th>
+                <th>الرمز السري</th>
+                <th>المواد التي يدرّسها</th>
+                <th>الصفوف التي يدرّسها</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="staffTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- التبويب 3: إدارة التلاميذ ورصد الدرجات -->
+    <div id="studentsTab" class="hidden">
+      <div class="card">
+        <h2 id="studentFormTitle">➕ إضافة تلميذ جديد</h2>
+        <div class="grid">
+          <div>
+            <label>اسم التلميذ الكامل</label>
+            <input type="text" id="studentNameInput" placeholder="الاسم الثلاثي أو الرباعي" />
+          </div>
+          <div>
+            <label>الصف والشعبة</label>
+            <select id="studentClassSelect"></select>
+          </div>
+          <div>
+            <label>📱 رقم هاتف ولي الأمر (يبدأ بـ 07، مثال: 07800000000)</label>
+            <input type="tel" id="parentPhoneInput" placeholder="078..." />
+          </div>
+        </div>
+        <div class="actions-row">
+          <button class="btn btn-success" id="submitStudentBtn" onclick="addStudent()">➕ إضافة التلميذ</button>
+          <button class="btn btn-outline hidden" id="cancelEditStudentBtn" onclick="cancelEditStudent()">✖ إلغاء التعديل</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 قائمة التلاميذ ورصد الدرجات (كل شهر بشهره)</h2>
+        <div class="grid" style="margin-bottom:10px;">
+          <div>
+            <label>تصفية حسب الصف والشعبة</label>
+            <select id="filterClassSelect" onchange="renderStudentsList()">
+              <option value="ALL">جميع الصفوف والشعب</option>
+            </select>
+          </div>
+          <div>
+            <label>🔍 بحث باسم التلميذ</label>
+            <input type="text" id="searchStudentInput" oninput="renderStudentsList()" placeholder="اكتب اسم التلميذ..." />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز السري</th>
+                <th>اسم التلميذ</th>
+                <th>الصف والشعبة</th>
+                <th>النتيجة</th>
+                <th>تواصل وتصدير PDF</th>
+                <th>إدارة الدرجات والتعديل والحذف</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- محرر درجات التلميذ المحدد -->
+      <div id="gradeEditorCard" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0; border:none;" id="editorTitle">📝 رصد درجات التلميذ</h2>
+          <button class="btn btn-outline btn-sm" onclick="closeGradeEditor()">✖ إغلاق المحرر</button>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin:6px 0 12px;">
+          تتحدث درجات معدل الفصل 1 و2 والسعي السنوي والنتيجة النهائية تلقائياً بمجرد إدخال الدرجات وحفظها.
+        </p>
+        <div class="table-wrap" id="gradeEditorTableWrap"></div>
+        <div class="actions-row">
+          <button class="btn btn-primary" onclick="saveStudentGrades()">💾 حفظ الدرجات الآن</button>
+          <button class="btn btn-success" onclick="openSelectedParentCard()">👁️ عرض بطاقة النتيجة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- التبويب 4: بطاقة نتيجة التلميذ (بوابة ولي الأمر) -->
+    <div id="parentTab" class="hidden">
+      <div class="card no-print" id="parentSelectorBox">
+        <h2>🪪 اختر تلميذاً لمعاينة بطاقته أو مشاركة رابطه</h2>
+        <div class="grid">
+          <div>
+            <label>التلميذ</label>
+            <select id="previewStudentSelect" onchange="renderParentCard(this.value)"></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="parentCardContainer"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- مكتبات Firebase Realtime Database السحابية -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+  const FIREBASE_CONFIG = {
+    apiKey: "AlzaSyAPJGXL2S01q3K6ZNcLUPjwrbTpr1_c0Bo",
+    authDomain: "alhadbaa-school.firebaseapp.com",
+    databaseURL: "https://alhadbaa-school-default-rtdb.firebaseio.com",
+    projectId: "alhadbaa-school",
+    storageBucket: "alhadbaa-school.firebasestorage.app",
+    messagingSenderId: "190641290600",
+    appId: "1:190641290600:web:4cb385f8efad2e2ff1aadd"
+  };
+  const CLOUD_DB_PATH = "alhadbaa_school_results_v2_data";
+
+  const INITIAL_PAGE_TITLE = document.title;
+
+  // تسلسل المواد المعتمد للصفوف الأولية (1 - 4) والصف الخامس والسادس (5 - 6)
+  const LOWER_PRIMARY_SUBJECTS = [
+    "التربية الإسلامية",
+    "اللغة العربية",
+    "الرياضيات",
+    "اللغة الانجليزية",
+    "التربية الأخلاقية",
+    "العلوم",
+    "التربية الفنية",
+    "التربية الرياضية"
+  ];
+
+  const UPPER_PRIMARY_SUBJECTS = [
+    "التربية الإسلامية",
+    "اللغة العربية",
+    "الرياضيات",
+    "اللغة الانجليزية",
+    "الاجتماعيات",
+    "العلوم",
+    "التربية الفنية",
+    "التربية الرياضية"
+  ];
+
+  const SUBJECTS_BY_GRADE = {
+    1: [...LOWER_PRIMARY_SUBJECTS],
+    2: [...LOWER_PRIMARY_SUBJECTS],
+    3: [...LOWER_PRIMARY_SUBJECTS],
+    4: [...LOWER_PRIMARY_SUBJECTS],
+    5: [...UPPER_PRIMARY_SUBJECTS],
+    6: [...UPPER_PRIMARY_SUBJECTS]
+  };
+
+  const ALL_MASTER_SUBJECTS = [
+    "التربية الإسلامية",
+    "اللغة العربية",
+    "الرياضيات",
+    "اللغة الانجليزية",
+    "التربية الأخلاقية",
+    "الاجتماعيات",
+    "العلوم",
+    "التربية الفنية",
+    "التربية الرياضية"
+  ];
+
+  const TEACHER_MONTH_PAGES = [
+    { key: "oct", label: "صفحة شهر تشرين الأول" },
+    { key: "nov", label: "صفحة شهر تشرين الثاني" },
+    { key: "dec", label: "صفحة شهر كانون الأول" },
+    { key: "mar", label: "صفحة شهر آذار" },
+    { key: "apr", label: "صفحة شهر نيسان" }
+  ];
+
+  const DEFAULT_DATA = {
+    settings: {
+      schoolName: "مدرسة الحدباء الابتدائية المختلطة",
+      academicYear: "2026 - 2027",
+      principalName: "إدارة المدرسة",
+      logo: "",
+      authEmail: "admin@alhadbaa.edu.iq",
+      authPin: "123456"
+    },
+    classes: [
+      { id: "CLS-1A", grade: 1, name: "الأول أ", advisor: "مرشد الصف الأول" },
+      { id: "CLS-2A", grade: 2, name: "الثاني أ", advisor: "مرشد الصف الثاني" },
+      { id: "CLS-5A", grade: 5, name: "الخامس أ", advisor: "مرشد الصف الخامس" },
+      { id: "CLS-6A", grade: 6, name: "السادس أ", advisor: "مرشد الصف السادس" }
+    ],
+    staff: [
+      {
+        id: "STF-101",
+        name: "أ. أحمد كريم (معلم الرياضيات والعلوم)",
+        pin: "1111",
+        subjects: ["الرياضيات", "العلوم"],
+        classIds: ["CLS-1A", "CLS-5A", "CLS-6A"]
+      },
+      {
+        id: "STF-102",
+        name: "أ. سارة علي (معلمة اللغة الانجليزية)",
+        pin: "2222",
+        subjects: ["اللغة الانجليزية"],
+        classIds: ["CLS-1A", "CLS-2A", "CLS-6A"]
+      }
+    ],
+    students: [
+      {
+        id: "ST-4821",
+        name: "علي محمد جاسم",
+        classId: "CLS-1A",
+        phone: "07800000001",
+        adminNotes: "",
+        scores: {
+          "التربية الإسلامية": { oct: 9, nov: 10, dec: 9, mid: 10, mar: "", apr: "", final: "", second: "" },
+          "اللغة العربية": { oct: 8, nov: 9, dec: 9, mid: 9, mar: "", apr: "", final: "", second: "" },
+          "الرياضيات": { oct: 9, nov: 8, dec: 9, mid: 9, mar: "", apr: "", final: "", second: "" },
+          "اللغة الانجليزية": { oct: 10, nov: 10, dec: 9, mid: 10, mar: "", apr: "", final: "", second: "" },
+          "التربية الأخلاقية": { oct: 10, nov: 10, dec: 10, mid: 10, mar: "", apr: "", final: "", second: "" },
+          "العلوم": { oct: 10, nov: 9, dec: 10, mid: 10, mar: "", apr: "", final: "", second: "" },
+          "التربية الفنية": { oct: 10, nov: 10, dec: 10, mid: 10, mar: "", apr: "", final: "", second: "" },
+          "التربية الرياضية": { oct: 10, nov: 10, dec: 10, mid: 10, mar: "", apr: "", final: "", second: "" }
+        }
+      },
+      {
+        id: "ST-7394",
+        name: "زينب حسين كريم",
+        classId: "CLS-6A",
+        phone: "07800000002",
+        adminNotes: "",
+        scores: {
+          "التربية الإسلامية": { oct: 88, nov: 92, dec: 90, mid: 94, mar: 91, apr: 93, final: 95, second: "" },
+          "اللغة العربية": { oct: 82, nov: 85, dec: 84, mid: 86, mar: 88, apr: 90, final: 89, second: "" },
+          "الرياضيات": { oct: 75, nov: 78, dec: 80, mid: 82, mar: 84, apr: 86, final: 85, second: "" },
+          "اللغة الانجليزية": { oct: 79, nov: 81, dec: 80, mid: 84, mar: 85, apr: 87, final: 86, second: "" },
+          "الاجتماعيات": { oct: 84, nov: 86, dec: 85, mid: 88, mar: 89, apr: 90, final: 91, second: "" },
+          "العلوم": { oct: 85, nov: 87, dec: 88, mid: 90, mar: 91, apr: 92, final: 90, second: "" },
+          "التربية الفنية": { oct: 95, nov: 95, dec: 96, mid: 96, mar: 97, apr: 98, final: 98, second: "" },
+          "التربية الرياضية": { oct: 96, nov: 96, dec: 97, mid: 97, mar: 98, apr: 98, final: 98, second: "" }
+        }
+      }
+    ],
+    teacherMonthlyLogs: {}
+  };
+
+  function normalizeLocalZeroSeven(rawPhone) {
+    let digits = (rawPhone || "").replace(/[^0-9]/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("009647")) return "0" + digits.slice(5);
+    if (digits.startsWith("9647")) return "0" + digits.slice(3);
+    if (digits.startsWith("7") && digits.length === 10) return "0" + digits;
+    return digits;
+  }
+
+  function formatPhoneForWhatsApp(rawPhone) {
+    const local = normalizeLocalZeroSeven(rawPhone);
+    if (!local) return "";
+    if (local.startsWith("07")) return "964" + local.slice(1);
+    return local;
+  }
+
+  function normalizeSubjectLabelForOrder(subName) {
+    const clean = (subName || "").trim();
+    if (clean === "القراءة العربية") return "اللغة العربية";
+    if (clean === "اللغة الإنجليزية") return "اللغة الانجليزية";
+    if (clean === "الأخلاقية") return "التربية الأخلاقية";
+    return clean;
+  }
+
+  function getOrderedSubjectKeysForStudent(student, cls) {
+    const rawScores = student && student.scores ? student.scores : {};
+    const grade = cls ? parseInt(cls.grade, 10) : 1;
+    const baseOrder = SUBJECTS_BY_GRADE[grade] || LOWER_PRIMARY_SUBJECTS;
+
+    // توحيد مفاتيح المواد القديمة إن وُجدت مع الحفاظ على الدرجات
+    const normalizedMap = {};
+    Object.keys(rawScores).forEach(k => {
+      const normKey = normalizeSubjectLabelForOrder(k);
+      if (!normalizedMap[normKey]) {
+        normalizedMap[normKey] = rawScores[k];
+      }
+    });
+
+    const ordered = [];
+    baseOrder.forEach(sub => {
+      if (Object.prototype.hasOwnProperty.call(normalizedMap, sub)) {
+        ordered.push(sub);
+      }
+    });
+
+    Object.keys(normalizedMap).forEach(k => {
+      if (!ordered.includes(k)) {
+        ordered.push(k);
+      }
+    });
+
+    return ordered;
+  }
+
+  function applySubjectOrderToData(dataObj) {
+    if (!dataObj || !Array.isArray(dataObj.students) || !Array.isArray(dataObj.classes)) return;
+    dataObj.students.forEach(st => {
+      const cls = dataObj.classes.find(c => c.id === st.classId);
+      const grade = cls ? parseInt(cls.grade, 10) : 1;
+      const expectedList = SUBJECTS_BY_GRADE[grade] || LOWER_PRIMARY_SUBJECTS;
+      const oldScores = st.scores || {};
+
+      const migratedScores = {};
+      Object.keys(oldScores).forEach(k => {
+        const normKey = normalizeSubjectLabelForOrder(k);
+        if (!migratedScores[normKey]) {
+          migratedScores[normKey] = oldScores[k];
+        }
+      });
+
+      const finalOrderedScores = {};
+      expectedList.forEach(sub => {
+        finalOrderedScores[sub] = migratedScores[sub] || {
+          oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: ""
+        };
+      });
+
+      Object.keys(migratedScores).forEach(k => {
+        if (!Object.prototype.hasOwnProperty.call(finalOrderedScores, k)) {
+          finalOrderedScores[k] = migratedScores[k];
+        }
+      });
+
+      st.scores = finalOrderedScores;
+      if (typeof st.adminNotes !== "string") {
+        st.adminNotes = "";
+      }
+    });
+  }
+
+  function sanitizeIncomingData(rawObj) {
+    if (!rawObj || !rawObj.settings || !Array.isArray(rawObj.classes) || !Array.isArray(rawObj.students)) {
+      return null;
+    }
+    const parsed = JSON.parse(JSON.stringify(rawObj));
+    parsed.settings.authEmail = parsed.settings.authEmail || DEFAULT_DATA.settings.authEmail;
+    parsed.settings.authPin = parsed.settings.authPin || DEFAULT_DATA.settings.authPin;
+    parsed.staff = Array.isArray(parsed.staff) ? parsed.staff : [];
+    parsed.teacherMonthlyLogs = parsed.teacherMonthlyLogs || {};
+    parsed.students = parsed.students.map(st => ({
+      ...st,
+      scores: st.scores || {},
+      adminNotes: typeof st.adminNotes === "string" ? st.adminNotes : "",
+      phone: normalizeLocalZeroSeven(st.phone || "")
+    }));
+    applySubjectOrderToData(parsed);
+    return parsed;
+  }
+
+  let appData = loadLocalData();
+  let currentEditingStudentId = null;
+  let editingStudentId = null;
+  let editingStaffId = null;
+  let activePdfStudentName = "";
+  let currentTeacherMonth = "oct";
+  let isAuthenticated = sessionStorage.getItem("alhadbaa_auth_ok") === "1";
+  let loggedInStaffId = sessionStorage.getItem("alhadbaa_staff_id") || "";
+  let isAdminTeacherPreview = false;
+  let cloudDbRef = null;
+  let cloudEnabled = false;
+  let suppressNextCloudListener = false;
+
+  function loadLocalData() {
+    try {
+      const raw = localStorage.getItem("iraq_school_results_v2");
+      if (raw) {
+        const valid = sanitizeIncomingData(JSON.parse(raw));
+        if (valid) return valid;
+      }
+    } catch (e) {}
+    const fresh = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    applySubjectOrderToData(fresh);
+    return fresh;
+  }
+
+  function saveLocalOnly() {
+    try {
+      localStorage.setItem("iraq_school_results_v2", JSON.stringify(appData));
+    } catch (e) {}
+  }
+
+  function updateCloudBadge(statusText) {
+    const el = document.getElementById("cloudStatusBadge");
+    if (el) el.textContent = statusText;
+  }
+
+  function persistData() {
+    saveLocalOnly();
+    if (cloudEnabled && cloudDbRef) {
+      suppressNextCloudListener = true;
+      updateCloudBadge("☁️ جاري الحفظ في السحابة...");
+      cloudDbRef.set(appData)
+        .then(() => {
+          updateCloudBadge("☁️ متصل بالسحابة — مزامنة تلقائية مفعّلة");
+        })
+        .catch(() => {
+          suppressNextCloudListener = false;
+          updateCloudBadge("⚠️ تعذر الحفظ السحابي (تحقق من قواعد Realtime Database)");
+        });
+    }
+  }
+
+  function refreshActiveViewsAfterCloudUpdate() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryStudentId = urlParams.get("id");
+    if (queryStudentId) {
+      renderSettingsUI();
+      renderParentCard(queryStudentId, true);
+      return;
+    }
+
+    if (loggedInStaffId || isAdminTeacherPreview) {
+      if (loggedInStaffId) {
+        const staffMember = (appData.staff || []).find(m => m.id === loggedInStaffId);
+        if (!staffMember) {
+          loggedInStaffId = "";
+          sessionStorage.removeItem("alhadbaa_staff_id");
+          applyWorkspaceState();
+          return;
+        }
+      }
+      renderSettingsUI();
+      const prevClass = document.getElementById("teacherClassSelect").value;
+      const prevSub = document.getElementById("teacherSubjectSelect").value;
+      if (isAdminTeacherPreview) {
+        initAdminTeacherPreviewPortal();
+      } else {
+        const staffMember = getCurrentLoggedStaff();
+        if (staffMember) initTeacherPortalForStaff(staffMember);
+      }
+      if (prevClass && Array.from(document.getElementById("teacherClassSelect").options).some(o => o.value === prevClass)) {
+        document.getElementById("teacherClassSelect").value = prevClass;
+        populateTeacherSubjectsForCurrentStaff();
+      }
+      if (prevSub && Array.from(document.getElementById("teacherSubjectSelect").options).some(o => o.value === prevSub)) {
+        document.getElementById("teacherSubjectSelect").value = prevSub;
+        renderTeacherGradeView();
+      }
+      return;
+    }
+
+    if (isAuthenticated) {
+      renderSettingsUI();
+      populateClassSelects();
+      renderStudentsList();
+      renderStaffTable();
+      if (!document.getElementById("parentTab").classList.contains("hidden")) {
+        const curSel = document.getElementById("previewStudentSelect").value;
+        populatePreviewSelect();
+        if (curSel) {
+          document.getElementById("previewStudentSelect").value = curSel;
+          renderParentCard(curSel);
+        }
+      }
+      if (currentEditingStudentId && !document.getElementById("gradeEditorCard").classList.contains("hidden")) {
+        openGradeEditor(currentEditingStudentId);
+      }
+    } else {
+      updateAuthHints();
+    }
+  }
+
+  function initFirebaseCloudSync() {
+    const hasConfig =
+      FIREBASE_CONFIG &&
+      typeof FIREBASE_CONFIG.databaseURL === "string" &&
+      FIREBASE_CONFIG.databaseURL.trim().startsWith("https://") &&
+      typeof firebase !== "undefined";
+
+    if (!hasConfig) {
+      cloudEnabled = false;
+      updateCloudBadge("☁️ وضع محلي (أضف إعدادات Firebase للمزامنة السحابية)");
+      return;
+    }
+
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      cloudDbRef = firebase.database().ref(CLOUD_DB_PATH);
+      cloudEnabled = true;
+      updateCloudBadge("☁️ متصل بالسحابة — مزامنة تلقائية مفعّلة");
+
+      cloudDbRef.on("value", (snapshot) => {
+        if (suppressNextCloudListener) {
+          suppressNextCloudListener = false;
+          return;
+        }
+        const remoteVal = snapshot.val();
+        if (!remoteVal) {
+          suppressNextCloudListener = true;
+          cloudDbRef.set(appData).catch(() => { suppressNextCloudListener = false; });
+          return;
+        }
+        const validRemote = sanitizeIncomingData(remoteVal);
+        if (validRemote) {
+          appData = validRemote;
+          saveLocalOnly();
+          refreshActiveViewsAfterCloudUpdate();
+        }
+      }, () => {
+        updateCloudBadge("⚠️ خطأ في الاتصال بقاعدة بيانات Firebase");
+      });
+    } catch (e) {
+      cloudEnabled = false;
+      updateCloudBadge("⚠️ تعذر تهيئة Firebase");
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2800);
+  }
+
+  function sanitizePdfFileName(name) {
+    return (name || "نتيجة_التلميذ").replace(/[\\/:*?"<>|]/g, "").trim() || "نتيجة_التلميذ";
+  }
+
+  function printCardWithStudentName(studentName) {
+    const safeName = sanitizePdfFileName(studentName);
+    activePdfStudentName = safeName;
+    document.title = safeName;
+    window.print();
+  }
+
+  window.addEventListener("afterprint", function() {
+    document.title = INITIAL_PAGE_TITLE;
+    activePdfStudentName = "";
+    document.body.classList.remove("printing-teacher-sheet");
+  });
+
+  // --- تصدير درجات المعلم إلى Excel و PDF ---
+  function buildTeacherExportPayload() {
+    const classId = document.getElementById("teacherClassSelect").value;
+    const subject = document.getElementById("teacherSubjectSelect").value;
+    const cls = appData.classes.find(c => c.id === classId);
+    if (!cls || !subject) return null;
+
+    const classStudents = appData.students.filter(st => st.classId === classId);
+    const isLower = cls.grade <= 4;
+    const monthInfo = TEACHER_MONTH_PAGES.find(m => m.key === currentTeacherMonth) || TEACHER_MONTH_PAGES[0];
+    const contextLabel = isLower ? "الصفوف الأولية (من 10)" : monthInfo.label;
+    const fileBaseName = sanitizePdfFileName(`درجات_${cls.name}_${subject}_${isLower ? "الاولية" : monthInfo.key}`);
+
+    const headers = isLower
+      ? ["#", "اسم التلميذ", "تشرين الأول", "تشرين الثاني", "كانون الأول", "آذار", "نيسان"]
+      : ["#", "اسم التلميذ", "س١", "س٢", "س٣", "س٤", "مجموع الأسابيع", "الامتحان التحريري", "الدرجة النهائية"];
+
+    const rows = classStudents.map((st, idx) => {
+      if (isLower) {
+        const s = (st.scores && st.scores[subject]) ? st.scores[subject] : {};
+        return [
+          idx + 1,
+          st.name,
+          s.oct !== "" && s.oct !== undefined ? s.oct : "-",
+          s.nov !== "" && s.nov !== undefined ? s.nov : "-",
+          s.dec !== "" && s.dec !== undefined ? s.dec : "-",
+          s.mar !== "" && s.mar !== undefined ? s.mar : "-",
+          s.apr !== "" && s.apr !== undefined ? s.apr : "-"
+        ];
+      } else {
+        const rec = getTeacherMonthRecord(st.id, subject, currentTeacherMonth);
+        const calc = computeTeacherMonthRow(rec);
+        return [
+          idx + 1,
+          st.name,
+          rec.w1 !== "" && rec.w1 !== undefined ? rec.w1 : "-",
+          rec.w2 !== "" && rec.w2 !== undefined ? rec.w2 : "-",
+          rec.w3 !== "" && rec.w3 !== undefined ? rec.w3 : "-",
+          rec.w4 !== "" && rec.w4 !== undefined ? rec.w4 : "-",
+          calc.weeksSum !== "" ? calc.weeksSum : "-",
+          rec.exam !== "" && rec.exam !== undefined ? rec.exam : "-",
+          calc.monthFinal !== "" ? calc.monthFinal : "-"
+        ];
+      }
+    });
+
+    return { cls, subject, contextLabel, fileBaseName, headers, rows, count: classStudents.length };
+  }
+
+  function exportTeacherGradesExcel() {
+    const payload = buildTeacherExportPayload();
+    if (!payload) {
+      alert("يرجى اختيار الصف والمادة أولاً.");
+      return;
+    }
+    if (payload.count === 0) {
+      alert("لا يوجد تلاميذ في هذا الصف لتصدير درجاتهم.");
+      return;
+    }
+    if (typeof XLSX === "undefined") {
+      alert("تعذر تحميل مكتبة Excel، يرجى التحقق من الاتصال بالإنترنت.");
+      return;
+    }
+
+    const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+
+    const sheetData = [
+      [appData.settings.schoolName || "المدرسة", "", "", "", "", "", "", "", ""],
+      [`الصف والشعبة: ${payload.cls.name}`, `المادة: ${payload.subject}`, `الفترة: ${payload.contextLabel}`, `العام الدراسي: ${appData.settings.academicYear || ""}`, "", "", "", "", ""],
+      payload.headers,
+      ...payload.rows
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet(sheetData);
+    ws["!cols"] = payload.headers.map((h, i) => ({ wch: i === 1 ? 28 : 16 }));
+
+    XLSX.utils.book_append_sheet(wb, ws, "الدرجات");
+    XLSX.writeFile(wb, `${payload.fileBaseName}.xlsx`);
+    showToast("تم تصدير ملف Excel بنجاح ✅");
+  }
+
+  function exportTeacherGradesPdf() {
+    const payload = buildTeacherExportPayload();
+    if (!payload) {
+      alert("يرجى اختيار الصف والمادة أولاً.");
+      return;
+    }
+    if (payload.count === 0) {
+      alert("لا يوجد تلاميذ في هذا الصف لتصدير درجاتهم.");
+      return;
+    }
+
+    activePdfStudentName = payload.fileBaseName;
+    document.title = payload.fileBaseName;
+    document.body.classList.add("printing-teacher-sheet");
+    window.print();
+  }
+
+  // --- تسجيل الدخول والحماية ---
+  function updateAuthHints() {
+    document.getElementById("hintEmail").textContent = "";
+    document.getElementById("hintPin").textContent = "";
+    document.getElementById("authEmailInput").value = appData.settings.authEmail || "";
+    document.getElementById("authPinInput").value = appData.settings.authPin || "";
+  }
+
+  function loginAdmin() {
+    const email = (document.getElementById("loginEmailInput").value || "").trim().toLowerCase();
+    const pin = (document.getElementById("loginPinInput").value || "").trim();
+    const expectedEmail = (appData.settings.authEmail || DEFAULT_DATA.settings.authEmail).trim().toLowerCase();
+    const expectedPin = (appData.settings.authPin || DEFAULT_DATA.settings.authPin).trim();
+
+    if (email === expectedEmail && pin === expectedPin) {
+      isAuthenticated = true;
+      isAdminTeacherPreview = false;
+      loggedInStaffId = "";
+      sessionStorage.setItem("alhadbaa_auth_ok", "1");
+      sessionStorage.removeItem("alhadbaa_staff_id");
+      applyWorkspaceState();
+      showToast("تم تسجيل الدخول للإدارة بنجاح ✅");
+    } else {
+      alert("البريد الإلكتروني أو الرمز السري غير صحيح.");
+    }
+  }
+
+  function loginTeacherByPin() {
+    const enteredPin = (document.getElementById("teacherLoginPinInput").value || "").trim();
+    if (!enteredPin) {
+      alert("يرجى إدخال الرمز السري الخاص بك.");
+      return;
+    }
+    const staffMember = (appData.staff || []).find(m => (m.pin || "").trim() === enteredPin);
+    if (!staffMember) {
+      alert("الرمز السري غير مطابق لأي معلم مسجل في كادر المدرسة.");
+      return;
+    }
+    loggedInStaffId = staffMember.id;
+    isAdminTeacherPreview = false;
+    isAuthenticated = false;
+    sessionStorage.setItem("alhadbaa_staff_id", staffMember.id);
+    sessionStorage.removeItem("alhadbaa_auth_ok");
+    document.getElementById("teacherLoginPinInput").value = "";
+    applyWorkspaceState();
+    showToast(`أهلاً بك ${staffMember.name} ✅`);
+  }
+
+  function openAdminTeacherPreview() {
+    if (!isAuthenticated) return;
+    isAdminTeacherPreview = true;
+    applyWorkspaceState();
+    showToast("تم فتح واجهة المعلمين للمعاينة والرصد الإداري ✅");
+  }
+
+  function returnFromAdminTeacherPreview() {
+    isAdminTeacherPreview = false;
+    applyWorkspaceState();
+  }
+
+  function logoutTeacher() {
+    if (isAdminTeacherPreview) {
+      returnFromAdminTeacherPreview();
+      return;
+    }
+    loggedInStaffId = "";
+    sessionStorage.removeItem("alhadbaa_staff_id");
+    document.getElementById("teacherLoginPinInput").value = "";
+    applyWorkspaceState();
+    showToast("تم تسجيل الخروج");
+  }
+
+  function logoutAdmin() {
+    isAuthenticated = false;
+    isAdminTeacherPreview = false;
+    loggedInStaffId = "";
+    sessionStorage.removeItem("alhadbaa_auth_ok");
+    sessionStorage.removeItem("alhadbaa_staff_id");
+    document.getElementById("loginPinInput").value = "";
+    applyWorkspaceState();
+    showToast("تم تسجيل الخروج");
+  }
+
+  function saveAuthCredentials() {
+    const email = (document.getElementById("authEmailInput").value || "").trim();
+    const pin = (document.getElementById("authPinInput").value || "").trim();
+    if (!email || !pin) {
+      alert("يرجى إدخال البريد الإلكتروني والرمز السري.");
+      return;
+    }
+    appData.settings.authEmail = email;
+    appData.settings.authPin = pin;
+    persistData();
+    updateAuthHints();
+    showToast("تم حفظ بيانات دخول الإدارة بنجاح ✅");
+  }
+
+  function applyWorkspaceState() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryStudentId = urlParams.get("id");
+    if (queryStudentId) {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("teacherWorkspace").classList.add("hidden");
+      document.getElementById("teacherNav").classList.add("hidden");
+      document.getElementById("protectedWorkspace").classList.remove("hidden");
+      renderSettingsUI();
+      renderParentCard(queryStudentId, true);
+      return;
+    }
+
+    if (isAuthenticated && isAdminTeacherPreview) {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("protectedWorkspace").classList.add("hidden");
+      document.getElementById("adminNav").classList.add("hidden");
+      document.getElementById("teacherNav").classList.remove("hidden");
+      document.getElementById("returnToAdminBtn").classList.remove("hidden");
+      document.getElementById("teacherWorkspace").classList.remove("hidden");
+      document.getElementById("teacherBadgeText").textContent = "👨‍🏫 معاينة / رصد إداري — واجهة المعلمين";
+      document.getElementById("teacherPanelTitle").textContent = "👨‍🏫 واجهة المعلمين — معاينة ورصد إداري";
+      renderSettingsUI();
+      initAdminTeacherPreviewPortal();
+      return;
+    }
+
+    if (loggedInStaffId) {
+      const staffMember = (appData.staff || []).find(m => m.id === loggedInStaffId);
+      if (!staffMember) {
+        loggedInStaffId = "";
+        sessionStorage.removeItem("alhadbaa_staff_id");
+        applyWorkspaceState();
+        return;
+      }
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("protectedWorkspace").classList.add("hidden");
+      document.getElementById("adminNav").classList.add("hidden");
+      document.getElementById("teacherNav").classList.remove("hidden");
+      document.getElementById("returnToAdminBtn").classList.add("hidden");
+      document.getElementById("teacherWorkspace").classList.remove("hidden");
+      document.getElementById("teacherBadgeText").textContent = `👨‍🏫 المعلم: ${staffMember.name}`;
+      document.getElementById("teacherPanelTitle").textContent = `👨‍🏫 واجهة المعلم — ${staffMember.name}`;
+      renderSettingsUI();
+      initTeacherPortalForStaff(staffMember);
+      return;
+    }
+
+    if (isAuthenticated) {
+      document.getElementById("teacherNav").classList.add("hidden");
+      document.getElementById("returnToAdminBtn").classList.add("hidden");
+      document.getElementById("teacherWorkspace").classList.add("hidden");
+      document.getElementById("adminNav").classList.remove("hidden");
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("protectedWorkspace").classList.remove("hidden");
+      renderSettingsUI();
+      populateClassSelects();
+      renderStudentsList();
+      renderStaffManagementUI();
+    } else {
+      document.getElementById("adminNav").classList.add("hidden");
+      document.getElementById("teacherNav").classList.add("hidden");
+      document.getElementById("returnToAdminBtn").classList.add("hidden");
+      document.getElementById("protectedWorkspace").classList.add("hidden");
+      document.getElementById("teacherWorkspace").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      updateAuthHints();
+    }
+  }
+
+  // --- كادر المدرسة ---
+  function getAllKnownSubjectsList() {
+    const set = new Set(ALL_MASTER_SUBJECTS);
+    (appData.students || []).forEach(st => {
+      Object.keys(st.scores || {}).forEach(s => set.add(normalizeSubjectLabelForOrder(s)));
+    });
+    return Array.from(set);
+  }
+
+  function renderStaffCheckboxes(selectedSubjects = [], selectedClassIds = []) {
+    const subContainer = document.getElementById("staffSubjectsCheckboxes");
+    const clsContainer = document.getElementById("staffClassesCheckboxes");
+    if (!subContainer || !clsContainer) return;
+
+    const normalizedSelectedSubs = selectedSubjects.map(s => normalizeSubjectLabelForOrder(s));
+    subContainer.innerHTML = "";
+    getAllKnownSubjectsList().forEach(sub => {
+      const checked = normalizedSelectedSubs.includes(sub) ? "checked" : "";
+      subContainer.innerHTML += `
+        <label class="multi-check-item">
+          <input type="checkbox" name="staffSubChk" value="${sub}" ${checked} />
+          <span>${sub}</span>
+        </label>
+      `;
+    });
+
+    clsContainer.innerHTML = "";
+    (appData.classes || []).forEach(cls => {
+      const checked = selectedClassIds.includes(cls.id) ? "checked" : "";
+      clsContainer.innerHTML += `
+        <label class="multi-check-item">
+          <input type="checkbox" name="staffClsChk" value="${cls.id}" ${checked} />
+          <span>${cls.name} (الصف ${cls.grade})</span>
+        </label>
+      `;
+    });
+  }
+
+  function saveStaffMember() {
+    const name = (document.getElementById("staffNameInput").value || "").trim();
+    const pin = (document.getElementById("staffPinInput").value || "").trim();
+    const subjects = Array.from(document.querySelectorAll('input[name="staffSubChk"]:checked')).map(el => el.value);
+    const classIds = Array.from(document.querySelectorAll('input[name="staffClsChk"]:checked')).map(el => el.value);
+
+    if (!name || !pin) {
+      alert("يرجى إدخال اسم المعلم والرمز السري الخاص به.");
+      return;
+    }
+    if (subjects.length === 0 || classIds.length === 0) {
+      alert("يرجى اختيار مادة واحدة على الأقل وصف واحد على الأقل للمعلم.");
+      return;
+    }
+    const duplicatePin = (appData.staff || []).find(m => (m.pin || "").trim() === pin && m.id !== editingStaffId);
+    if (duplicatePin) {
+      alert(`هذا الرمز السري مستخدم بالفعل للمعلم (${duplicatePin.name})، يرجى اختيار رمز سري مختلف لكل معلم.`);
+      return;
+    }
+
+    if (editingStaffId) {
+      const existing = appData.staff.find(m => m.id === editingStaffId);
+      if (existing) {
+        existing.name = name;
+        existing.pin = pin;
+        existing.subjects = subjects;
+        existing.classIds = classIds;
+      }
+      showToast("تم تحديث بيانات المعلم وصلاحياته ✅");
+    } else {
+      const newId = "STF-" + Date.now().toString().slice(-5);
+      appData.staff.push({ id: newId, name, pin, subjects, classIds });
+      showToast("تمت إضافة المعلم إلى كادر المدرسة ✅");
+    }
+
+    persistData();
+    resetStaffForm();
+    renderStaffTable();
+  }
+
+  function editStaffMember(staffId) {
+    const member = (appData.staff || []).find(m => m.id === staffId);
+    if (!member) return;
+    editingStaffId = member.id;
+    document.getElementById("staffFormTitle").textContent = `✏️ تعديل بيانات المعلم: ${member.name}`;
+    document.getElementById("staffNameInput").value = member.name || "";
+    document.getElementById("staffPinInput").value = member.pin || "";
+    renderStaffCheckboxes(member.subjects || [], member.classIds || []);
+    document.getElementById("saveStaffBtn").textContent = "💾 حفظ التعديل";
+    document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
+    document.getElementById("staffNameInput").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function resetStaffForm() {
+    editingStaffId = null;
+    document.getElementById("staffFormTitle").textContent = "👨‍🏫 كادر المدرسة — إضافة معلم وتحديد مواده وصفوفه";
+    document.getElementById("staffNameInput").value = "";
+    document.getElementById("staffPinInput").value = "";
+    renderStaffCheckboxes([], []);
+    document.getElementById("saveStaffBtn").textContent = "➕ حفظ المعلم في الكادر";
+    document.getElementById("cancelEditStaffBtn").classList.add("hidden");
+  }
+
+  function deleteStaffMember(staffId) {
+    if (!confirm("هل أنت متأكد من حذف هذا المعلم من كادر المدرسة؟")) return;
+    appData.staff = (appData.staff || []).filter(m => m.id !== staffId);
+    if (editingStaffId === staffId) resetStaffForm();
+    persistData();
+    renderStaffTable();
+    showToast("تم حذف المعلم من الكادر ✅");
+  }
+
+  function renderStaffTable() {
+    const tbody = document.getElementById("staffTableBody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    (appData.staff || []).forEach(member => {
+      const subsHtml = (member.subjects || []).map(s => `<span class="pill-tag">📘 ${s}</span>`).join(" ");
+      const clsHtml = (member.classIds || []).map(cid => {
+        const c = appData.classes.find(x => x.id === cid);
+        return `<span class="pill-tag">🏫 ${c ? c.name : cid}</span>`;
+      }).join(" ");
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${member.name}</strong></td>
+        <td><code>${member.pin}</code></td>
+        <td>${subsHtml || "-"}</td>
+        <td>${clsHtml || "-"}</td>
+        <td>
+          <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn btn-warning btn-sm" onclick="editStaffMember('${member.id}')">✏️ تعديل</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStaffMember('${member.id}')">🗑️ حذف</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderStaffManagementUI() {
+    if (!editingStaffId) {
+      renderStaffCheckboxes([], []);
+    }
+    renderStaffTable();
+  }
+
+  // --- واجهة المعلمين المعزولة ومعاينة الإدارة ---
+  function getCurrentLoggedStaff() {
+    return (appData.staff || []).find(m => m.id === loggedInStaffId) || null;
+  }
+
+  function initAdminTeacherPreviewPortal() {
+    const clsSel = document.getElementById("teacherClassSelect");
+    clsSel.innerHTML = "";
+    if (!appData.classes || appData.classes.length === 0) {
+      document.getElementById("teacherScopeNotice").textContent = "لا توجد صفوف مسجلة في النظام حالياً.";
+      document.getElementById("teacherSubjectSelect").innerHTML = "";
+      document.getElementById("teacherGradesTableWrap").innerHTML = "";
+      return;
+    }
+    appData.classes.forEach(cls => {
+      clsSel.innerHTML += `<option value="${cls.id}">${cls.name} (الصف ${cls.grade})</option>`;
+    });
+    document.getElementById("teacherScopeNotice").textContent = "وضع المعاينة والرصد الإداري: يمكنك استعراض وإدخال درجات جميع الصفوف والمواد.";
+    populateTeacherSubjectsForCurrentStaff();
+  }
+
+  function initTeacherPortalForStaff(staffMember) {
+    const clsSel = document.getElementById("teacherClassSelect");
+    const allowedClasses = appData.classes.filter(c => (staffMember.classIds || []).includes(c.id));
+    clsSel.innerHTML = "";
+
+    if (allowedClasses.length === 0) {
+      document.getElementById("teacherScopeNotice").textContent = "لا توجد صفوف مسندة لك حالياً من قبل الإدارة.";
+      document.getElementById("teacherSubjectSelect").innerHTML = "";
+      document.getElementById("teacherGradesTableWrap").innerHTML = "";
+      return;
+    }
+
+    allowedClasses.forEach(cls => {
+      clsSel.innerHTML += `<option value="${cls.id}">${cls.name} (الصف ${cls.grade})</option>`;
+    });
+
+    const allowedSubsText = (staffMember.subjects || []).join("، ");
+    document.getElementById("teacherScopeNotice").textContent = `المواد المسندة لك: (${allowedSubsText}) — تظهر لك صفوفك وموادك الخاصة فقط.`;
+    populateTeacherSubjectsForCurrentStaff();
+  }
+
+  function populateTeacherSubjectsForCurrentStaff() {
+    const subSel = document.getElementById("teacherSubjectSelect");
+    const classId = document.getElementById("teacherClassSelect").value;
+    const cls = appData.classes.find(c => c.id === classId);
+    subSel.innerHTML = "";
+
+    if (!cls) {
+      renderTeacherGradeView();
+      return;
+    }
+
+    const gradeSubjects = SUBJECTS_BY_GRADE[cls.grade] || LOWER_PRIMARY_SUBJECTS;
+    const customInClass = new Set(gradeSubjects);
+    appData.students
+      .filter(st => st.classId === classId)
+      .forEach(st => getOrderedSubjectKeysForStudent(st, cls).forEach(s => customInClass.add(s)));
+
+    if (isAdminTeacherPreview && isAuthenticated) {
+      Array.from(customInClass).forEach(sub => {
+        subSel.innerHTML += `<option value="${sub}">${sub}</option>`;
+      });
+      renderTeacherGradeView();
+      return;
+    }
+
+    const staffMember = getCurrentLoggedStaff();
+    if (!staffMember) {
+      renderTeacherGradeView();
+      return;
+    }
+
+    const normalizedStaffSubs = (staffMember.subjects || []).map(s => normalizeSubjectLabelForOrder(s));
+    const matchedSubjects = Array.from(customInClass).filter(s => normalizedStaffSubs.includes(s));
+    const finalSubjects = matchedSubjects.length > 0 ? matchedSubjects : normalizedStaffSubs;
+
+    finalSubjects.forEach(sub => {
+      subSel.innerHTML += `<option value="${sub}">${sub}</option>`;
+    });
+
+    renderTeacherGradeView();
+  }
+
+  function selectTeacherMonth(monthKey, btnEl) {
+    currentTeacherMonth = monthKey;
+    document.querySelectorAll("#teacherMonthPagesBar .month-page-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    renderTeacherGradeView();
+  }
+
+  function getTeacherMonthRecord(studentId, subject, monthKey) {
+    if (!appData.teacherMonthlyLogs) appData.teacherMonthlyLogs = {};
+    if (!appData.teacherMonthlyLogs[studentId]) appData.teacherMonthlyLogs[studentId] = {};
+    if (!appData.teacherMonthlyLogs[studentId][subject]) appData.teacherMonthlyLogs[studentId][subject] = {};
+    if (!appData.teacherMonthlyLogs[studentId][subject][monthKey]) {
+      const student = appData.students.find(s => s.id === studentId);
+      const existingFinalMonth = student && student.scores && student.scores[subject]
+        ? student.scores[subject][monthKey]
+        : "";
+      appData.teacherMonthlyLogs[studentId][subject][monthKey] = {
+        w1: "",
+        w2: "",
+        w3: "",
+        w4: "",
+        exam: existingFinalMonth !== "" && existingFinalMonth !== undefined ? existingFinalMonth : ""
+      };
+    }
+    return appData.teacherMonthlyLogs[studentId][subject][monthKey];
+  }
+
+  function computeTeacherMonthRow(rec) {
+    const w1 = parseFloat(rec.w1);
+    const w2 = parseFloat(rec.w2);
+    const w3 = parseFloat(rec.w3);
+    const w4 = parseFloat(rec.w4);
+    const exam = parseFloat(rec.exam);
+
+    const hasAnyWeek = ![w1, w2, w3, w4].every(v => isNaN(v));
+    const weeksSum = hasAnyWeek
+      ? (isNaN(w1) ? 0 : w1) + (isNaN(w2) ? 0 : w2) + (isNaN(w3) ? 0 : w3) + (isNaN(w4) ? 0 : w4)
+      : "";
+
+    let monthFinal = "";
+    if (!isNaN(exam)) {
+      const weeksVal = weeksSum === "" ? 0 : weeksSum;
+      monthFinal = Math.round((weeksVal + exam) / 2);
+    }
+
+    return { weeksSum, monthFinal };
+  }
+
+  function getUpperGradeColorClass(val) {
+    if (val === "" || val === "-" || val === null || val === undefined) return "";
+    const num = parseFloat(val);
+    if (isNaN(num)) return "";
+    return num <= 49 ? "grade-dark-red" : "grade-normal-black";
+  }
+
+  function updateTeacherRowCalculation(rowEl, studentId, subject, monthKey) {
+    const rec = getTeacherMonthRecord(studentId, subject, monthKey);
+    rowEl.querySelectorAll("input[data-tfield]").forEach(inp => {
+      const f = inp.dataset.tfield;
+      rec[f] = inp.value === "" ? "" : Number(inp.value);
+    });
+    const calc = computeTeacherMonthRow(rec);
+    const sumCell = rowEl.querySelector('[data-tcalc="weeksSum"]');
+    const finalCell = rowEl.querySelector('[data-tcalc="monthFinal"]');
+
+    if (sumCell) sumCell.textContent = calc.weeksSum !== "" ? calc.weeksSum : "-";
+    if (finalCell) {
+      finalCell.textContent = calc.monthFinal !== "" ? calc.monthFinal : "-";
+      finalCell.classList.remove("grade-dark-red", "grade-normal-black");
+      const colorCls = getUpperGradeColorClass(calc.monthFinal);
+      if (colorCls) finalCell.classList.add(colorCls);
+    }
+  }
+
+  function renderTeacherGradeView() {
+    const classId = document.getElementById("teacherClassSelect").value;
+    const subject = document.getElementById("teacherSubjectSelect").value;
+    const cls = appData.classes.find(c => c.id === classId);
+    const wrap = document.getElementById("teacherGradesTableWrap");
+    const titleEl = document.getElementById("teacherSubViewTitle");
+    const monthBar = document.getElementById("teacherMonthPagesBar");
+
+    if (!cls || !subject) {
+      monthBar.classList.add("hidden");
+      titleEl.textContent = "";
+      wrap.innerHTML = `<p style="color:var(--muted); font-size:13px;">يرجى اختيار الصف والمادة.</p>`;
+      return;
+    }
+
+    const classStudents = appData.students.filter(st => st.classId === classId);
+    if (classStudents.length === 0) {
+      titleEl.textContent = `${cls.name} — المادة: ${subject}`;
+      wrap.innerHTML = `<p style="color:var(--muted); font-size:13px;">لا يوجد تلاميذ مسجلون في هذا الصف حالياً.</p>`;
+      return;
+    }
+
+    const isLower = cls.grade <= 4;
+    if (isLower) {
+      monthBar.classList.add("hidden");
+      titleEl.textContent = `📘 سجل درجات الصفوف الأولية — ${cls.name} — المادة: ${subject} (الدرجة من 10)`;
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم التلميذ</th>
+              <th>تشرين الأول</th>
+              <th>تشرين الثاني</th>
+              <th>كانون الأول</th>
+              <th>آذار</th>
+              <th>نيسان</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      classStudents.forEach((st, idx) => {
+        if (!st.scores) st.scores = {};
+        if (!st.scores[subject]) {
+          st.scores[subject] = { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+        }
+        const s = st.scores[subject];
+        html += `
+          <tr data-student-id="${st.id}">
+            <td>${idx + 1}</td>
+            <td><strong>${st.name}</strong></td>
+            <td><input type="number" min="0" max="10" class="teacher-week-input" data-lmonth="oct" value="${s.oct ?? ""}" /></td>
+            <td><input type="number" min="0" max="10" class="teacher-week-input" data-lmonth="nov" value="${s.nov ?? ""}" /></td>
+            <td><input type="number" min="0" max="10" class="teacher-week-input" data-lmonth="dec" value="${s.dec ?? ""}" /></td>
+            <td><input type="number" min="0" max="10" class="teacher-week-input" data-lmonth="mar" value="${s.mar ?? ""}" /></td>
+            <td><input type="number" min="0" max="10" class="teacher-week-input" data-lmonth="apr" value="${s.apr ?? ""}" /></td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table>`;
+      wrap.innerHTML = html;
+    } else {
+      monthBar.classList.remove("hidden");
+      const monthInfo = TEACHER_MONTH_PAGES.find(m => m.key === currentTeacherMonth) || TEACHER_MONTH_PAGES[0];
+      titleEl.textContent = `📗 ${monthInfo.label} — ${cls.name} — المادة: ${subject}`;
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم التلميذ</th>
+              <th>س١</th>
+              <th>س٢</th>
+              <th>س٣</th>
+              <th>س٤</th>
+              <th>مجموع الأسابيع</th>
+              <th>الامتحان التحريري</th>
+              <th>الدرجة النهائية</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      const escapedSub = subject.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      classStudents.forEach((st, idx) => {
+        const rec = getTeacherMonthRecord(st.id, subject, currentTeacherMonth);
+        const calc = computeTeacherMonthRow(rec);
+        const finalColorCls = getUpperGradeColorClass(calc.monthFinal);
+
+        html += `
+          <tr data-student-id="${st.id}">
+            <td>${idx + 1}</td>
+            <td><strong>${st.name}</strong></td>
+            <td><input type="number" min="0" max="100" class="teacher-week-input" data-tfield="w1" value="${rec.w1 ?? ""}" oninput="updateTeacherRowCalculation(this.closest('tr'), '${st.id}', '${escapedSub}', '${currentTeacherMonth}')" /></td>
+            <td><input type="number" min="0" max="100" class="teacher-week-input" data-tfield="w2" value="${rec.w2 ?? ""}" oninput="updateTeacherRowCalculation(this.closest('tr'), '${st.id}', '${escapedSub}', '${currentTeacherMonth}')" /></td>
+            <td><input type="number" min="0" max="100" class="teacher-week-input" data-tfield="w3" value="${rec.w3 ?? ""}" oninput="updateTeacherRowCalculation(this.closest('tr'), '${st.id}', '${escapedSub}', '${currentTeacherMonth}')" /></td>
+            <td><input type="number" min="0" max="100" class="teacher-week-input" data-tfield="w4" value="${rec.w4 ?? ""}" oninput="updateTeacherRowCalculation(this.closest('tr'), '${st.id}', '${escapedSub}', '${currentTeacherMonth}')" /></td>
+            <td class="readonly-cell" data-tcalc="weeksSum">${calc.weeksSum !== "" ? calc.weeksSum : "-"}</td>
+            <td><input type="number" min="0" max="100" class="teacher-week-input" data-tfield="exam" value="${rec.exam ?? ""}" oninput="updateTeacherRowCalculation(this.closest('tr'), '${st.id}', '${escapedSub}', '${currentTeacherMonth}')" /></td>
+            <td class="readonly-cell ${finalColorCls}" data-tcalc="monthFinal">${calc.monthFinal !== "" ? calc.monthFinal : "-"}</td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table>`;
+      wrap.innerHTML = html;
+    }
+  }
+
+  function saveCurrentTeacherGrades() {
+    const classId = document.getElementById("teacherClassSelect").value;
+    const subject = document.getElementById("teacherSubjectSelect").value;
+    const cls = appData.classes.find(c => c.id === classId);
+    if (!cls || !subject) return;
+
+    const isLower = cls.grade <= 4;
+    if (isLower) {
+      document.querySelectorAll("#teacherGradesTableWrap tbody tr[data-student-id]").forEach(row => {
+        const stId = row.dataset.studentId;
+        const student = appData.students.find(s => s.id === stId);
+        if (!student) return;
+        if (!student.scores) student.scores = {};
+        if (!student.scores[subject]) {
+          student.scores[subject] = { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+        }
+        row.querySelectorAll("input[data-lmonth]").forEach(inp => {
+          const m = inp.dataset.lmonth;
+          student.scores[subject][m] = inp.value === "" ? "" : Number(inp.value);
+        });
+      });
+      persistData();
+      renderTeacherGradeView();
+      showToast(`تم حفظ درجات (${subject}) للصف (${cls.name}) وترحيلها تلقائياً ✅`);
+    } else {
+      document.querySelectorAll("#teacherGradesTableWrap tbody tr[data-student-id]").forEach(row => {
+        const stId = row.dataset.studentId;
+        const student = appData.students.find(s => s.id === stId);
+        if (!student) return;
+
+        const rec = getTeacherMonthRecord(stId, subject, currentTeacherMonth);
+        row.querySelectorAll("input[data-tfield]").forEach(inp => {
+          const f = inp.dataset.tfield;
+          rec[f] = inp.value === "" ? "" : Number(inp.value);
+        });
+
+        const calc = computeTeacherMonthRow(rec);
+        if (!student.scores) student.scores = {};
+        if (!student.scores[subject]) {
+          student.scores[subject] = { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+        }
+        if (calc.monthFinal !== "") {
+          student.scores[subject][currentTeacherMonth] = calc.monthFinal;
+        }
+      });
+
+      persistData();
+      renderTeacherGradeView();
+      const monthInfo = TEACHER_MONTH_PAGES.find(m => m.key === currentTeacherMonth);
+      showToast(`تم حفظ درجات (${monthInfo ? monthInfo.label : currentTeacherMonth}) لمادة (${subject}) وترحيلها تلقائياً ✅`);
+    }
+  }
+
+  function switchTab(tabId, btn) {
+    ["settingsTab", "staffTab", "studentsTab", "parentTab"].forEach(id => {
+      document.getElementById(id).classList.add("hidden");
+    });
+    document.getElementById(tabId).classList.remove("hidden");
+    document.querySelectorAll("#adminNav button").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+
+    if (tabId === "studentsTab") {
+      populateClassSelects();
+      renderStudentsList();
+    } else if (tabId === "parentTab") {
+      populatePreviewSelect();
+    } else if (tabId === "staffTab") {
+      renderStaffManagementUI();
+    } else if (tabId === "settingsTab") {
+      renderClassesTable();
+      updateAuthHints();
+    }
+  }
+
+  // --- إدارة المدرسة ---
+  function renderSettingsUI() {
+    document.getElementById("schoolNameInput").value = appData.settings.schoolName || "";
+    document.getElementById("academicYearInput").value = appData.settings.academicYear || "";
+    document.getElementById("principalNameInput").value = appData.settings.principalName || "";
+    document.getElementById("headerSchoolName").textContent = appData.settings.schoolName || "اسم المدرسة";
+    document.getElementById("headerYear").textContent = "العام الدراسي: " + (appData.settings.academicYear || "");
+
+    const logoImg = document.getElementById("headerLogo");
+    if (appData.settings.logo) {
+      logoImg.src = appData.settings.logo;
+      logoImg.classList.remove("hidden");
+    } else {
+      logoImg.classList.add("hidden");
+    }
+    updateAuthHints();
+    renderClassesTable();
+  }
+
+  function handleLogoUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      appData.settings.logo = e.target.result;
+      renderSettingsUI();
+      showToast("تم تحميل شعار المدرسة، اضغط حفظ معلومات الإدارة لتثبيته.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveSchoolSettings() {
+    appData.settings.schoolName = document.getElementById("schoolNameInput").value.trim() || "اسم المدرسة";
+    appData.settings.academicYear = document.getElementById("academicYearInput").value.trim() || "";
+    appData.settings.principalName = document.getElementById("principalNameInput").value.trim() || "";
+    persistData();
+    renderSettingsUI();
+    showToast("تم حفظ معلومات الإدارة بنجاح ✅");
+  }
+
+  // --- الصفوف والشعب ---
+  function addClassSection() {
+    const grade = parseInt(document.getElementById("gradeLevelSelect").value, 10);
+    const name = document.getElementById("classNameInput").value.trim();
+    const advisor = document.getElementById("advisorNameInput").value.trim();
+    if (!name) {
+      alert("يرجى كتابة اسم الصف والشعبة (مثل: الأول أ).");
+      return;
+    }
+    const id = "CLS-" + Date.now().toString().slice(-5);
+    appData.classes.push({ id, grade, name, advisor: advisor || "غير محدد" });
+    persistData();
+    document.getElementById("classNameInput").value = "";
+    document.getElementById("advisorNameInput").value = "";
+    renderClassesTable();
+    populateClassSelects();
+    showToast("تمت إضافة الصف والشعبة بنجاح ✅");
+  }
+
+  function renderClassesTable() {
+    const tbody = document.getElementById("classesTableBody");
+    tbody.innerHTML = "";
+    appData.classes.forEach(cls => {
+      const isPrimaryLower = cls.grade <= 4;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${cls.name}</strong></td>
+        <td>الصف ${cls.grade} الابتدائي</td>
+        <td>${isPrimaryLower ? "من 10 (النجاح من 5)" : "من 100 (النجاح من 50 + سعي)"}</td>
+        <td>
+          <input type="text" value="${cls.advisor}" onchange="updateAdvisor('${cls.id}', this.value)" style="max-width:180px; text-align:center;" />
+        </td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deleteClass('${cls.id}')">🗑️ حذف</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function updateAdvisor(classId, newAdvisor) {
+    const cls = appData.classes.find(c => c.id === classId);
+    if (cls) {
+      cls.advisor = newAdvisor.trim();
+      persistData();
+      showToast("تم تحديث اسم مرشد الصف ✅");
+    }
+  }
+
+  function deleteClass(classId) {
+    if (!confirm("هل أنت متأكد من حذف هذا الصف؟")) return;
+    appData.classes = appData.classes.filter(c => c.id !== classId);
+    persistData();
+    renderClassesTable();
+    populateClassSelects();
+  }
+
+  function populateClassSelects() {
+    const addSel = document.getElementById("studentClassSelect");
+    const filterSel = document.getElementById("filterClassSelect");
+    const currentFilter = filterSel.value;
+    addSel.innerHTML = "";
+    filterSel.innerHTML = `<option value="ALL">جميع الصفوف والشعب</option>`;
+    appData.classes.forEach(cls => {
+      addSel.innerHTML += `<option value="${cls.id}">${cls.name} (${cls.advisor})</option>`;
+      filterSel.innerHTML += `<option value="${cls.id}">${cls.name}</option>`;
+    });
+    if (currentFilter) filterSel.value = currentFilter;
+  }
+
+  // --- التلاميذ والحسابات ---
+  function generateSecretId() {
+    return "ST-" + Math.floor(1000 + Math.random() * 9000);
+  }
+
+  function addStudent() {
+    const name = document.getElementById("studentNameInput").value.trim();
+    const classId = document.getElementById("studentClassSelect").value;
+    const phone = normalizeLocalZeroSeven(document.getElementById("parentPhoneInput").value.trim());
+    if (!name || !classId) {
+      alert("يرجى إدخال اسم التلميذ واختيار الصف والشعبة.");
+      return;
+    }
+
+    if (editingStudentId) {
+      const existing = appData.students.find(s => s.id === editingStudentId);
+      if (existing) {
+        const oldClass = appData.classes.find(c => c.id === existing.classId);
+        const newClass = appData.classes.find(c => c.id === classId);
+        existing.name = name;
+        existing.classId = classId;
+        existing.phone = phone;
+        if (!oldClass || !newClass || oldClass.grade !== newClass.grade) {
+          const subjects = SUBJECTS_BY_GRADE[newClass ? newClass.grade : 1];
+          const updatedScores = {};
+          subjects.forEach(sub => {
+            updatedScores[sub] = existing.scores[sub] || { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+          });
+          existing.scores = updatedScores;
+        }
+        applySubjectOrderToData(appData);
+        persistData();
+        cancelEditStudent();
+        renderStudentsList();
+        if (currentEditingStudentId === existing.id) {
+          openGradeEditor(existing.id);
+        }
+        showToast("تم تحديث بيانات التلميذ بنجاح ✅");
+        return;
+      }
+    }
+
+    const cls = appData.classes.find(c => c.id === classId);
+    const subjects = SUBJECTS_BY_GRADE[cls ? cls.grade : 1];
+    const scores = {};
+    subjects.forEach(sub => {
+      scores[sub] = { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+    });
+
+    const newStudent = {
+      id: generateSecretId(),
+      name,
+      classId,
+      phone,
+      adminNotes: "",
+      scores
+    };
+    appData.students.push(newStudent);
+    applySubjectOrderToData(appData);
+    persistData();
+    document.getElementById("studentNameInput").value = "";
+    document.getElementById("parentPhoneInput").value = "";
+    renderStudentsList();
+    showToast("تمت إضافة التلميذ بنجاح ✅");
+  }
+
+  function startEditStudent(studentId) {
+    const st = appData.students.find(s => s.id === studentId);
+    if (!st) return;
+    populateClassSelects();
+    editingStudentId = st.id;
+    document.getElementById("studentFormTitle").textContent = `✏️ تعديل بيانات التلميذ: ${st.name}`;
+    document.getElementById("studentNameInput").value = st.name || "";
+    document.getElementById("studentClassSelect").value = st.classId || "";
+    document.getElementById("parentPhoneInput").value = normalizeLocalZeroSeven(st.phone || "");
+    document.getElementById("submitStudentBtn").textContent = "💾 حفظ التعديل";
+    document.getElementById("cancelEditStudentBtn").classList.remove("hidden");
+    document.getElementById("studentNameInput").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function cancelEditStudent() {
+    editingStudentId = null;
+    document.getElementById("studentFormTitle").textContent = "➕ إضافة تلميذ جديد";
+    document.getElementById("studentNameInput").value = "";
+    document.getElementById("parentPhoneInput").value = "";
+    document.getElementById("submitStudentBtn").textContent = "➕ إضافة التلميذ";
+    document.getElementById("cancelEditStudentBtn").classList.add("hidden");
+  }
+
+  function calculateUpperSubject(s) {
+    const oct = parseFloat(s.oct);
+    const nov = parseFloat(s.nov);
+    const dec = parseFloat(s.dec);
+    const mid = parseFloat(s.mid);
+    const mar = parseFloat(s.mar);
+    const apr = parseFloat(s.apr);
+    const fin = parseFloat(s.final);
+    const sec = parseFloat(s.second);
+
+    const hasTerm1 = !isNaN(oct) && !isNaN(nov) && !isNaN(dec);
+    const term1Avg = hasTerm1 ? Math.round((oct + nov + dec) / 3) : "";
+
+    const hasTerm2 = !isNaN(mar) && !isNaN(apr);
+    const term2Avg = hasTerm2 ? Math.round((mar + apr) / 2) : "";
+
+    const hasSaee = term1Avg !== "" && !isNaN(mid) && term2Avg !== "";
+    const saee = hasSaee ? Math.round((term1Avg + mid + term2Avg) / 3) : "";
+
+    let finalTotal = "";
+    if (saee !== "" && !isNaN(fin)) {
+      finalTotal = Math.round((saee + fin) / 2);
+    }
+
+    let effectiveFinal = finalTotal;
+    if (!isNaN(sec) && saee !== "") {
+      effectiveFinal = Math.round((saee + sec) / 2);
+    } else if (!isNaN(sec)) {
+      effectiveFinal = sec;
+    }
+
+    return { term1Avg, term2Avg, saee, finalTotal, effectiveFinal };
+  }
+
+  function getGradeColorClass(val, isLower) {
+    if (val === "" || val === "-" || val === null || val === undefined) return "";
+    const num = parseFloat(val);
+    if (isNaN(num)) return "";
+    const failThreshold = isLower ? 4 : 49;
+    return num <= failThreshold ? "grade-dark-red" : "grade-normal-black";
+  }
+
+  function evaluateStudentOutcome(student) {
+    const cls = appData.classes.find(c => c.id === student.classId);
+    const isLower = cls && cls.grade <= 4;
+    const passMark = isLower ? 5 : 50;
+    const subjects = getOrderedSubjectKeysForStudent(student, cls);
+    let failCount = 0;
+    let evaluatedCount = 0;
+
+    subjects.forEach(sub => {
+      const s = student.scores[sub];
+      if (!s) return;
+      if (isLower) {
+        const val = !isNaN(parseFloat(s.second)) ? parseFloat(s.second) : parseFloat(s.final);
+        if (!isNaN(val)) {
+          evaluatedCount++;
+          if (val < passMark) failCount++;
+        }
+      } else {
+        const calc = calculateUpperSubject(s);
+        if (calc.effectiveFinal !== "") {
+          evaluatedCount++;
+          if (calc.effectiveFinal < passMark) failCount++;
+        }
+      }
+    });
+
+    if (evaluatedCount === 0) return { label: "قيد الرصد", badge: "badge-supp" };
+    if (failCount === 0) return { label: "ناجح", badge: "badge-pass" };
+    if (failCount <= 2) return { label: "مكمل", badge: "badge-supp" };
+    return { label: "راسب", badge: "badge-fail" };
+  }
+
+  function getStudentShareUrl(studentId) {
+    const baseUrl = window.location.href.split("?")[0].split("#")[0];
+    return `${baseUrl}?id=${encodeURIComponent(studentId)}`;
+  }
+
+  function buildWhatsAppLink(student) {
+    const cls = appData.classes.find(c => c.id === student.classId);
+    const link = getStudentShareUrl(student.id);
+    const classSection = cls ? cls.name : "";
+    const text = `السلام عليكم ورحمة الله وبركاته نرسل لكم نتيجة التلميذ ${student.name} الصف والشعبة ${classSection}\n${link}`;
+    const waPhone = formatPhoneForWhatsApp(student.phone || "");
+    if (waPhone) {
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
+    }
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
+  function renderStudentsList() {
+    const tbody = document.getElementById("studentsTableBody");
+    const filterClass = document.getElementById("filterClassSelect").value;
+    const search = document.getElementById("searchStudentInput").value.trim();
+    tbody.innerHTML = "";
+
+    appData.students
+      .filter(st => filterClass === "ALL" || st.classId === filterClass)
+      .filter(st => !search || st.name.includes(search))
+      .forEach(st => {
+        const cls = appData.classes.find(c => c.id === st.classId);
+        const outcome = evaluateStudentOutcome(st);
+        const waUrl = buildWhatsAppLink(st);
+        const localPhone = normalizeLocalZeroSeven(st.phone || "");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><code>${st.id}</code></td>
+          <td><strong>${st.name}</strong><br><small style="color:#666;">${localPhone || "بدون رقم"}</small></td>
+          <td>${cls ? cls.name : "-"}</td>
+          <td><span class="badge ${outcome.badge}">${outcome.label}</span></td>
+          <td>
+            <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+              <a href="${waUrl}" target="_blank" class="btn btn-whatsapp btn-sm">💬 واتساب</a>
+              <button class="btn btn-primary btn-sm" onclick="exportSingleStudentPdf('${st.id}')">📄 تصدير PDF</button>
+            </div>
+          </td>
+          <td>
+            <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="openGradeEditor('${st.id}')">📝 رصد الدرجات</button>
+              <button class="btn btn-warning btn-sm" onclick="startEditStudent('${st.id}')">✏️ تعديل</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudent('${st.id}')">🗑️ حذف</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+  }
+
+  function deleteStudent(studentId) {
+    if (!confirm("هل تريد حذف سجل هذا التلميذ؟")) return;
+    appData.students = appData.students.filter(s => s.id !== studentId);
+    if (editingStudentId === studentId) cancelEditStudent();
+    if (currentEditingStudentId === studentId) closeGradeEditor();
+    persistData();
+    renderStudentsList();
+  }
+
+  function handleLiveScoreInput(inputEl) {
+    const student = appData.students.find(s => s.id === currentEditingStudentId);
+    if (!student) return;
+    const sub = inputEl.dataset.sub;
+    const field = inputEl.dataset.field;
+    student.scores[sub][field] = inputEl.value === "" ? "" : Number(inputEl.value);
+
+    const row = inputEl.closest("tr");
+    if (!row) return;
+    const calc = calculateUpperSubject(student.scores[sub]);
+    const term1Cell = row.querySelector('[data-calc="term1"]');
+    const term2Cell = row.querySelector('[data-calc="term2"]');
+    const saeeCell = row.querySelector('[data-calc="saee"]');
+    const finalCell = row.querySelector('[data-calc="finalTotal"]');
+
+    if (term1Cell) term1Cell.textContent = calc.term1Avg !== "" ? calc.term1Avg : "-";
+    if (term2Cell) term2Cell.textContent = calc.term2Avg !== "" ? calc.term2Avg : "-";
+    if (saeeCell) saeeCell.textContent = calc.saee !== "" ? calc.saee : "-";
+    if (finalCell) finalCell.textContent = calc.finalTotal !== "" ? calc.finalTotal : "-";
+  }
+
+  // --- محرر الدرجات التفصيلي ---
+  function openGradeEditor(studentId) {
+    currentEditingStudentId = studentId;
+    const student = appData.students.find(s => s.id === studentId);
+    if (!student) return;
+    const cls = appData.classes.find(c => c.id === student.classId);
+    const isLower = cls && cls.grade <= 4;
+    const orderedSubs = getOrderedSubjectKeysForStudent(student, cls);
+
+    document.getElementById("editorTitle").textContent = `📝 رصد درجات: ${student.name} (${cls ? cls.name : ""})`;
+    const wrap = document.getElementById("gradeEditorTableWrap");
+
+    let html = `<table><thead><tr><th>المادة الدراسية</th>`;
+    if (isLower) {
+      html += `
+        <th>تشرين الأول</th>
+        <th>تشرين الثاني</th>
+        <th>كانون الأول</th>
+        <th>نصف السنة</th>
+        <th>آذار</th>
+        <th>نيسان</th>
+        <th>النتيجة النهائية</th>
+        <th>الدور الثاني</th>
+      `;
+    } else {
+      html += `
+        <th>تشرين الأول</th>
+        <th>تشرين الثاني</th>
+        <th>كانون الأول</th>
+        <th>معدل الفصل 1</th>
+        <th>نصف السنة</th>
+        <th>آذار</th>
+        <th>نيسان</th>
+        <th>معدل الفصل 2</th>
+        <th>السعي السنوي</th>
+        <th>الامتحان النهائي</th>
+        <th>النتيجة النهائية</th>
+        <th>الدور الثاني</th>
+      `;
+    }
+    html += `</tr></thead><tbody>`;
+
+    orderedSubs.forEach(sub => {
+      const s = student.scores[sub] || { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+      if (isLower) {
+        html += `
+          <tr>
+            <td><strong>${sub}</strong></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="oct" value="${s.oct ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="nov" value="${s.nov ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="dec" value="${s.dec ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="mid" value="${s.mid ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="mar" value="${s.mar ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="apr" value="${s.apr ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="final" value="${s.final ?? ""}"></td>
+            <td><input class="score-input" type="number" min="0" max="10" data-sub="${sub}" data-field="second" value="${s.second ?? ""}"></td>
+          </tr>
+        `;
+      } else {
+        const calc = calculateUpperSubject(s);
+        html += `
+          <tr>
+            <td><strong>${sub}</strong></td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="oct" value="${s.oct ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="nov" value="${s.nov ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="dec" value="${s.dec ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td class="readonly-cell" data-calc="term1">${calc.term1Avg !== "" ? calc.term1Avg : "-"}</td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="mid" value="${s.mid ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="mar" value="${s.mar ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="apr" value="${s.apr ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td class="readonly-cell" data-calc="term2">${calc.term2Avg !== "" ? calc.term2Avg : "-"}</td>
+            <td class="readonly-cell" data-calc="saee">${calc.saee !== "" ? calc.saee : "-"}</td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="final" value="${s.final ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+            <td class="readonly-cell" data-calc="finalTotal">${calc.finalTotal !== "" ? calc.finalTotal : "-"}</td>
+            <td><input class="score-input" type="number" min="0" max="100" data-sub="${sub}" data-field="second" value="${s.second ?? ""}" oninput="handleLiveScoreInput(this)"></td>
+          </tr>
+        `;
+      }
+    });
+
+    html += `</tbody></table>`;
+    wrap.innerHTML = html;
+    document.getElementById("gradeEditorCard").classList.remove("hidden");
+    document.getElementById("gradeEditorCard").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function saveStudentGrades() {
+    const student = appData.students.find(s => s.id === currentEditingStudentId);
+    if (!student) return;
+    document.querySelectorAll("#gradeEditorTableWrap input.score-input").forEach(inp => {
+      const sub = inp.dataset.sub;
+      const field = inp.dataset.field;
+      if (!student.scores[sub]) {
+        student.scores[sub] = { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+      }
+      student.scores[sub][field] = inp.value === "" ? "" : Number(inp.value);
+    });
+    persistData();
+    openGradeEditor(student.id);
+    renderStudentsList();
+    showToast("تم حفظ درجات التلميذ بنجاح ✅");
+  }
+
+  function closeGradeEditor() {
+    document.getElementById("gradeEditorCard").classList.add("hidden");
+    currentEditingStudentId = null;
+  }
+
+  function openSelectedParentCard() {
+    if (!currentEditingStudentId) return;
+    switchTab("parentTab", document.querySelectorAll("#adminNav button:not(.logout-btn)")[3]);
+    document.getElementById("previewStudentSelect").value = currentEditingStudentId;
+    renderParentCard(currentEditingStudentId);
+  }
+
+  // --- إضافة وحذف مادة وملاحظات الإدارة في بطاقة التلميذ ---
+  function addSubjectToStudentCard(studentId) {
+    const student = appData.students.find(s => s.id === studentId);
+    if (!student) return;
+    const input = document.getElementById("newCardSubjectInput");
+    const subjectName = (input ? input.value : "").trim();
+    if (!subjectName) {
+      alert("يرجى كتابة اسم المادة المراد إضافتها.");
+      return;
+    }
+    if (!student.scores) student.scores = {};
+    if (Object.prototype.hasOwnProperty.call(student.scores, subjectName)) {
+      alert("هذه المادة موجودة بالفعل في بطاقة التلميذ.");
+      return;
+    }
+    student.scores[subjectName] = { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+    persistData();
+    renderParentCard(studentId, false);
+    renderStudentsList();
+    if (currentEditingStudentId === studentId) {
+      openGradeEditor(studentId);
+    }
+    showToast(`تمت إضافة مادة (${subjectName}) إلى بطاقة التلميذ ✅`);
+  }
+
+  function deleteSubjectFromStudentCard(studentId, subjectName) {
+    const student = appData.students.find(s => s.id === studentId);
+    if (!student || !student.scores) return;
+    if (!confirm(`هل أنت متأكد من حذف مادة (${subjectName}) من بطاقة التلميذ؟`)) return;
+    delete student.scores[subjectName];
+    persistData();
+    renderParentCard(studentId, false);
+    renderStudentsList();
+    if (currentEditingStudentId === studentId) {
+      openGradeEditor(studentId);
+    }
+    showToast(`تم حذف مادة (${subjectName}) بنجاح ✅`);
+  }
+
+  function updateStudentAdminNotes(studentId, notesVal) {
+    const student = appData.students.find(s => s.id === studentId);
+    if (!student) return;
+    student.adminNotes = notesVal || "";
+    const printEl = document.getElementById("adminNotesPrintText");
+    if (printEl) {
+      printEl.textContent = student.adminNotes.trim() || "لا توجد ملاحظات.";
+    }
+    persistData();
+  }
+
+  // --- تصدير PDF للتلميذ ---
+  function exportSingleStudentPdf(studentId) {
+    const student = appData.students.find(s => s.id === studentId);
+    if (!student) return;
+    switchTab("parentTab", document.querySelectorAll("#adminNav button:not(.logout-btn)")[3]);
+    const sel = document.getElementById("previewStudentSelect");
+    if (sel.options.length === 0) populatePreviewSelect();
+    sel.value = studentId;
+    renderParentCard(studentId, false);
+    setTimeout(() => printCardWithStudentName(student.name), 250);
+  }
+
+  // --- بوابة ولي الأمر ---
+  function populatePreviewSelect() {
+    const sel = document.getElementById("previewStudentSelect");
+    sel.innerHTML = "";
+    appData.students.forEach(st => {
+      sel.innerHTML += `<option value="${st.id}">${st.name} (${st.id})</option>`;
+    });
+    if (appData.students.length > 0) {
+      renderParentCard(sel.value);
+    }
+  }
+
+  function renderParentCard(studentId, isolatedMode = false) {
+    const container = document.getElementById("parentCardContainer");
+    const student = appData.students.find(s => s.id === studentId);
+    if (!student) {
+      container.innerHTML = `<div class="card" style="text-align:center; color:#c0392b; font-weight:bold;">لم يتم العثور على نتيجة مطابقة لهذا الرابط.</div>`;
+      return;
+    }
+
+    const cls = appData.classes.find(c => c.id === student.classId);
+    const isLower = cls && cls.grade <= 4;
+    const outcome = evaluateStudentOutcome(student);
+    const allowFinalSum = outcome.label === "ناجح" || outcome.label === "راسب";
+    const shareUrl = getStudentShareUrl(student.id);
+    const qrSrc = `https://quickchart.io/qr?size=160&text=${encodeURIComponent(shareUrl)}`;
+    const orderedSubs = getOrderedSubjectKeysForStudent(student, cls);
+
+    let sumLowerMid = 0;
+    let hasLowerMid = false;
+    let sumLowerFinal = 0;
+    let hasLowerFinal = false;
+
+    let sumTerm1 = 0;
+    let hasTerm1Sum = false;
+    let sumMid = 0;
+    let hasMidSum = false;
+    let sumSaee = 0;
+    let hasSaeeSum = false;
+    let sumFinalTotal = 0;
+    let hasFinalTotalSum = false;
+
+    let tableHtml = `<table><thead><tr><th>المادة الدراسية</th>`;
+    if (isLower) {
+      tableHtml += `
+        <th>تشرين الأول</th>
+        <th>تشرين الثاني</th>
+        <th>كانون الأول</th>
+        <th>نصف السنة</th>
+        <th>آذار</th>
+        <th>نيسان</th>
+        <th>النتيجة النهائية</th>
+        <th>الدور الثاني</th>
+      `;
+    } else {
+      tableHtml += `
+        <th>تشرين 1</th>
+        <th>تشرين 2</th>
+        <th>كانون 1</th>
+        <th>معدل ف1</th>
+        <th>نصف السنة</th>
+        <th>آذار</th>
+        <th>نيسان</th>
+        <th>معدل ف2</th>
+        <th>السعي السنوي</th>
+        <th>الامتحان النهائي</th>
+        <th>النتيجة النهائية</th>
+        <th>الدور الثاني</th>
+      `;
+    }
+    tableHtml += `</tr></thead><tbody>`;
+
+    orderedSubs.forEach(sub => {
+      const s = student.scores[sub] || { oct: "", nov: "", dec: "", mid: "", mar: "", apr: "", final: "", second: "" };
+      const escapedSub = sub.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const deleteBtnHtml = isolatedMode
+        ? ""
+        : `<button type="button" class="del-sub-btn no-print" title="حذف المادة" onclick="deleteSubjectFromStudentCard('${student.id}', '${escapedSub}')">✖</button>`;
+
+      if (isLower) {
+        const midNum = parseFloat(s.mid);
+        const finVal = parseFloat(s.final);
+        if (!isNaN(midNum)) {
+          sumLowerMid += midNum;
+          hasLowerMid = true;
+        }
+        if (!isNaN(finVal)) {
+          sumLowerFinal += finVal;
+          hasLowerFinal = true;
+        }
+
+        const octCls = getGradeColorClass(s.oct, true);
+        const novCls = getGradeColorClass(s.nov, true);
+        const decCls = getGradeColorClass(s.dec, true);
+        const midCls = getGradeColorClass(s.mid, true);
+        const marCls = getGradeColorClass(s.mar, true);
+        const aprCls = getGradeColorClass(s.apr, true);
+        const finCls = getGradeColorClass(s.final, true);
+        const secCls = getGradeColorClass(s.second, true);
+
+        tableHtml += `
+          <tr>
+            <td><strong>${sub}</strong>${deleteBtnHtml}</td>
+            <td class="${octCls}">${s.oct !== "" && s.oct !== null && s.oct !== undefined ? s.oct : "-"}</td>
+            <td class="${novCls}">${s.nov !== "" && s.nov !== null && s.nov !== undefined ? s.nov : "-"}</td>
+            <td class="${decCls}">${s.dec !== "" && s.dec !== null && s.dec !== undefined ? s.dec : "-"}</td>
+            <td class="${midCls}">${s.mid !== "" && s.mid !== null && s.mid !== undefined ? s.mid : "-"}</td>
+            <td class="${marCls}">${s.mar !== "" && s.mar !== null && s.mar !== undefined ? s.mar : "-"}</td>
+            <td class="${aprCls}">${s.apr !== "" && s.apr !== null && s.apr !== undefined ? s.apr : "-"}</td>
+            <td class="${finCls}"><strong>${s.final !== "" && s.final !== null && s.final !== undefined ? s.final : "-"}</strong></td>
+            <td class="${secCls}">${s.second !== "" && s.second !== null && s.second !== undefined ? s.second : "-"}</td>
+          </tr>
+        `;
+      } else {
+        const calc = calculateUpperSubject(s);
+        const midNum = parseFloat(s.mid);
+        if (calc.term1Avg !== "" && !isNaN(parseFloat(calc.term1Avg))) {
+          sumTerm1 += parseFloat(calc.term1Avg);
+          hasTerm1Sum = true;
+        }
+        if (!isNaN(midNum)) {
+          sumMid += midNum;
+          hasMidSum = true;
+        }
+        if (calc.saee !== "" && !isNaN(parseFloat(calc.saee))) {
+          sumSaee += parseFloat(calc.saee);
+          hasSaeeSum = true;
+        }
+        if (calc.finalTotal !== "" && !isNaN(parseFloat(calc.finalTotal))) {
+          sumFinalTotal += parseFloat(calc.finalTotal);
+          hasFinalTotalSum = true;
+        }
+
+        const octCls = getGradeColorClass(s.oct, false);
+        const novCls = getGradeColorClass(s.nov, false);
+        const decCls = getGradeColorClass(s.dec, false);
+        const term1Cls = getGradeColorClass(calc.term1Avg, false);
+        const midCls = getGradeColorClass(s.mid, false);
+        const marCls = getGradeColorClass(s.mar, false);
+        const aprCls = getGradeColorClass(s.apr, false);
+        const term2Cls = getGradeColorClass(calc.term2Avg, false);
+        const saeeCls = getGradeColorClass(calc.saee, false);
+        const finCls = getGradeColorClass(s.final, false);
+        const finalTotCls = getGradeColorClass(calc.finalTotal, false);
+        const secCls = getGradeColorClass(s.second, false);
+
+        tableHtml += `
+          <tr>
+            <td><strong>${sub}</strong>${deleteBtnHtml}</td>
+            <td class="${octCls}">${s.oct !== "" && s.oct !== null && s.oct !== undefined ? s.oct : "-"}</td>
+            <td class="${novCls}">${s.nov !== "" && s.nov !== null && s.nov !== undefined ? s.nov : "-"}</td>
+            <td class="${decCls}">${s.dec !== "" && s.dec !== null && s.dec !== undefined ? s.dec : "-"}</td>
+            <td class="readonly-cell ${term1Cls}">${calc.term1Avg !== "" ? calc.term1Avg : "-"}</td>
+            <td class="${midCls}">${s.mid !== "" && s.mid !== null && s.mid !== undefined ? s.mid : "-"}</td>
+            <td class="${marCls}">${s.mar !== "" && s.mar !== null && s.mar !== undefined ? s.mar : "-"}</td>
+            <td class="${aprCls}">${s.apr !== "" && s.apr !== null && s.apr !== undefined ? s.apr : "-"}</td>
+            <td class="readonly-cell ${term2Cls}">${calc.term2Avg !== "" ? calc.term2Avg : "-"}</td>
+            <td class="readonly-cell ${saeeCls}">${calc.saee !== "" ? calc.saee : "-"}</td>
+            <td class="${finCls}">${s.final !== "" && s.final !== null && s.final !== undefined ? s.final : "-"}</td>
+            <td class="readonly-cell ${finalTotCls}">${calc.finalTotal !== "" ? calc.finalTotal : "-"}</td>
+            <td class="${secCls}">${s.second !== "" && s.second !== null && s.second !== undefined ? s.second : "-"}</td>
+          </tr>
+        `;
+      }
+    });
+
+    if (isLower) {
+      tableHtml += `
+        <tr class="total-summary-row">
+          <td colspan="4"><strong>المجموع</strong></td>
+          <td>${hasLowerMid ? sumLowerMid : "-"}</td>
+          <td colspan="2">-</td>
+          <td>${allowFinalSum && hasLowerFinal ? sumLowerFinal : "-"}</td>
+          <td>-</td>
+        </tr>
+      `;
+    } else {
+      tableHtml += `
+        <tr class="total-summary-row">
+          <td colspan="4"><strong>المجموع</strong></td>
+          <td>${hasTerm1Sum ? sumTerm1 : "-"}</td>
+          <td>${hasMidSum ? sumMid : "-"}</td>
+          <td colspan="3">-</td>
+          <td>${hasSaeeSum ? sumSaee : "-"}</td>
+          <td>-</td>
+          <td>${allowFinalSum && hasFinalTotalSum ? sumFinalTotal : "-"}</td>
+          <td>-</td>
+        </tr>
+      `;
+    }
+
+    tableHtml += `</tbody></table>`;
+
+    const subjectManageHtml = isolatedMode ? "" : `
+      <div class="subject-manage-bar no-print">
+        <strong style="font-size:13px; color:var(--primary);">إدارة مواد البطاقة:</strong>
+        <input type="text" id="newCardSubjectInput" placeholder="اكتب اسم المادة الجديدة..." />
+        <button type="button" class="btn btn-success btn-sm" onclick="addSubjectToStudentCard('${student.id}')">➕ إضافة مادة</button>
+      </div>
+    `;
+
+    const escapedStudentNameForJs = (student.name || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const currentNotes = student.adminNotes || "";
+
+    const notesBoxHtml = isolatedMode
+      ? `
+        <div class="admin-notes-box">
+          <div class="admin-notes-title">📌 ملاحظات الإدارة</div>
+          <div style="font-size:13px; color:#222; white-space:pre-wrap;">${currentNotes.trim() ? currentNotes.replace(/</g, "&lt;") : "—"}</div>
+        </div>
+      `
+      : `
+        <div class="admin-notes-box">
+          <div class="admin-notes-title">📌 ملاحظات الإدارة</div>
+          <textarea class="admin-notes-area" placeholder="اكتب ملاحظات الإدارة هنا..." oninput="updateStudentAdminNotes('${student.id}', this.value)">${currentNotes.replace(/</g, "&lt;")}</textarea>
+          <div class="admin-notes-print-text" id="adminNotesPrintText">${currentNotes.trim() ? currentNotes.replace(/</g, "&lt;") : "—"}</div>
+        </div>
+      `;
+
+    container.innerHTML = `
+      <div class="result-sheet">
+        <div class="sheet-header">
+          <div>
+            <h2 style="margin:0; color:var(--primary);">${appData.settings.schoolName}</h2>
+            <p style="margin:4px 0 0; font-size:13px; color:#555;">بطاقة درجات التلميذ — ${appData.settings.academicYear}</p>
+          </div>
+          ${appData.settings.logo ? `<img src="${appData.settings.logo}" alt="شعار المدرسة">` : ""}
+        </div>
+
+        <div class="student-meta">
+          <div><strong>اسم التلميذ:</strong> ${student.name}</div>
+          <div><strong>الصف والشعبة:</strong> ${cls ? cls.name : "-"}</div>
+          <div><strong>النتيجة النهائية:</strong> <span class="badge ${outcome.badge}">${outcome.label}</span></div>
+        </div>
+
+        ${subjectManageHtml}
+
+        <div class="table-wrap">${tableHtml}</div>
+
+        <div class="signatures">
+          <div>مرشد الصف: ${cls ? cls.advisor : "-"}</div>
+        </div>
+
+        ${notesBoxHtml}
+
+        <div class="signatures" style="margin-top:16px; padding-top:12px; border-top:none;">
+          <div></div>
+          <div>مدير المدرسة: ${appData.settings.principalName}</div>
+        </div>
+
+        <div class="qr-box no-print">
+          <img src="${qrSrc}" alt="باركود النتيجة" style="border:1px solid #ddd; padding:6px; border-radius:8px;" />
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary btn-sm" onclick="printCardWithStudentName('${escapedStudentNameForJs}')">🖨️ طباعة / حفظ PDF</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (isolatedMode) {
+      document.getElementById("adminNav").classList.add("hidden");
+      document.getElementById("teacherNav").classList.add("hidden");
+      document.getElementById("parentSelectorBox").classList.add("hidden");
+      document.getElementById("settingsTab").classList.add("hidden");
+      document.getElementById("staffTab").classList.add("hidden");
+      document.getElementById("studentsTab").classList.add("hidden");
+      document.getElementById("teacherWorkspace").classList.add("hidden");
+      document.getElementById("parentTab").classList.remove("hidden");
+    }
+  }
+
+  // --- النسخ الاحتياطي ---
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `نسخة_احتياطية_نتائج_المدرسة_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("تم تصدير النسخة الاحتياطية بنجاح ✅");
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = sanitizeIncomingData(JSON.parse(e.target.result));
+        if (parsed) {
+          appData = parsed;
+          persistData();
+          renderSettingsUI();
+          populateClassSelects();
+          renderStudentsList();
+          renderStaffManagementUI();
+          showToast("تمت استعادة النسخة الاحتياطية بنجاح ✅");
+        } else {
+          alert("ملف النسخة الاحتياطية غير صالح.");
+        }
+      } catch (err) {
+        alert("تعذر قراءة الملف.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // --- التهيئة عند التشغيل ---
+  applyWorkspaceState();
+  initFirebaseCloudSync();
+</script>
+</body>
+</html>
